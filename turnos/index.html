@@ -117,7 +117,7 @@ input:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--gold);o
     <span class="demo" id="demo" hidden>Prueba</span>
   </div>
   <div id="stage"></div>
-  <a class="wa" id="mWa" href="https://wa.me/5492234557777" target="_blank" rel="noopener">Prefiero que me ayude un asesor</a>
+  <a class="wa" id="mWa" href="https://wa.me/5492236806606" target="_blank" rel="noopener">Prefiero que me ayude un asesor</a>
   <input class="hp" id="web" tabindex="-1" autocomplete="off" aria-hidden="true">
 </div>
 <div class="cheer" id="cheer" hidden></div>
@@ -129,7 +129,7 @@ const API="https://script.google.com/macros/s/AKfycbwuoP5xBGYhc7bAyll4piJVT9dXwn
 /* Links de cobro de Mercado Pago, uno por importe del lavado (45000, 50000, 55000 y 60000), por ejemplo {45000:"https://mpago.la/..."}. El motor agregado se paga en el local. Vacío = pago online sin conectar. */
 const ALIAS="autohouse.lg";
 const PAGOS={50000:"https://mpago.la/2BfG5Vi",55000:"https://mpago.la/19frheH",60000:"https://mpago.la/2ar4Uhj",70000:"https://mpago.la/1Vozsbg"};
-const WA="5492234557777";
+const WA="5492236806606";
 /* Adicionales del último paso. Precio 0 = se cotiza en el local y no suma al total. */
 /* [nombre, precio, texto opcional]. Precio 0 = no suma al total. */
 const ADIC=[["Lavado de motor",55000],["Encerado de carrocería",0,()=>{const d=new Date(S.day+"T12:00:00");return d<new Date("2026-12-01T00:00:00")&&d.getDay()>=1&&d.getDay()<=5?"de regalo":"se cotiza en el local"}],["Pulido de ópticas",0]];
