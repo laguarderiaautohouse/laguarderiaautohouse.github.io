@@ -70,6 +70,9 @@ header h1 small{display:block;font:700 13px var(--f);letter-spacing:.02em;color:
 .err{color:var(--r);min-height:1.2em;margin:10px 0 0}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));background:var(--fg);color:#fff;padding:10px 18px;border-radius:99px;font-weight:700;z-index:30;max-width:calc(100% - 32px)}
 .toast[hidden]{display:none}
+.sob{font:800 11px var(--f);letter-spacing:.04em;background:#fdeaea;color:var(--r);border:1px solid #f3c4c0;border-radius:8px;padding:2px 7px;margin-left:6px;vertical-align:middle}
+.t.sobre{border-left-style:dashed}
+.warn{background:var(--ys);border:1px solid #f0dfa8;color:#6b4a10;border-radius:14px;padding:10px 12px;font-size:14px;margin-top:12px}
 .inst{background:var(--ys);border:1px solid #f0dfa8;color:#6b4a10;border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:14px}
 .inst b{color:#3d2a06}
 .inst button{float:right;background:none;border:0;color:var(--mut);font-size:18px;cursor:pointer}
@@ -88,6 +91,8 @@ header h1 small{display:block;font:700 13px var(--f);letter-spacing:.02em;color:
 <script>
 const API="https://script.google.com/macros/s/AKfycbwuoP5xBGYhc7bAyll4piJVT9dXwnm7_klG0iBX4fT_-veU94VXkJSjtgtvuQG-JT0MuA/exec";
 const NTFY="autohouse-turnos-f898cf71";
+/* Cristian (La Guardería TURNOS LAVADO): al terminar un auto se le manda "listo" + patente desde el WhatsApp de quien lo terminó (Julián, 07/12/2026). */
+const CRISTIAN="5492234557777";
 const SERV=[["Lavado auto",50000],["Lavado SUV mediano",55000],["Lavado furgón",55000],["Lavado pick up o SUV grande",60000],["Lavado pick up full size",70000],["Lavado de motor",55000],["Limpieza de tapizados (desde)",180000],["Otro",0]];
 const DIAS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"],MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 const $=id=>document.getElementById(id);
@@ -122,19 +127,21 @@ async function load(quiet){if(!K)return;const d=DAY,c=getC(d);
 function render(){const L=lbl(DAY);$("dl").innerHTML=esc(L.t)+"<small>"+esc(L.s)+"</small>";
   const ts=(DATA&&DATA.turnos)||[];const act=ts.filter(t=>!t.bloqueo&&!/Cancelado|No vino/.test(t.estado));
   const enc=act.filter(t=>/Recibido|Empezado/.test(t.estado)).length,ent=act.filter(t=>t.estado==="Entregado").length,tot=act.reduce((a,t)=>a+num(t.total),0);
-  const LAV=DATA&&DATA.rol==="lavador";$("fab").hidden=LAV;
+  const LAV=DATA&&DATA.rol==="lavador";$("fab").hidden=LAV&&DAY!==ymd(new Date());$("fab").textContent=LAV?"+ Auto sin turno":"+ Turno";
   if(LAV){const ter=act.filter(t=>/Terminado|Listo|Entregado/.test(t.estado)).length;$("kpis").style.gridTemplateColumns="repeat(3,1fr)";$("kpis").innerHTML=`<div class="kpi"><b>${act.length}</b><span>Turnos</span></div><div class="kpi"><b>${enc}</b><span>En curso</span></div><div class="kpi"><b>${ter}</b><span>Terminados</span></div>`}
   else $("kpis").innerHTML=`<div class="kpi"><b>${act.length}</b><span>Turnos</span></div><div class="kpi"><b>${enc}</b><span>En curso</span></div><div class="kpi"><b>${ent}</b><span>Entregados</span></div><div class="kpi"><b style="font-size:17px">${money(tot)}</b><span>Del día</span></div>`;
   if(!ts.length){$("list").innerHTML='<p class="msg">No hay turnos este día.</p>';return}
   $("list").innerHTML=ts.map(card).join("")}
 
+function crisUrl(t){return "https://wa.me/"+CRISTIAN+"?text="+encodeURIComponent("listo "+String(t.patente||t.auto||"").toUpperCase())}
+function avisoCris(t){return`<a class="b g" href="${crisUrl(t)}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Avisar a Cristian: listo ${esc(t.patente||"")}</a>`}
 function cardLav(t,i){const e=t.estado,cls=e==="No vino"?"novino":e;
   let a="";if(e==="Agendado")a=`<button class="b p" data-e="Recibido" data-i="${i}">Recibido</button>`;
   else if(e==="Recibido")a=`<button class="b p" data-e="Empezado" data-i="${i}">Empezado</button>`;
   else if(e==="Empezado")a=`<button class="b g" data-e="Terminado" data-i="${i}">Terminado</button>`;
-  else if(/Terminado|Listo/.test(e))a=`<p class="det" style="margin:0">Le avisamos al cliente que está listo.</p>`;
-  return`<div class="t ${cls}"><div class="th"><span class="h">${esc(t.hora)}</span><span class="a">${esc(t.auto||t.titulo)} ${esc(t.patente)}</span><span class="pill ${cls}">${esc(e)}</span></div>
-  <p class="det">${t.cliente?`<b>${esc(t.cliente)}</b><br>`:""}${esc(t.servicio)}</p>${a?`<div class="acts">${a}</div>`:""}</div>`}
+  else if(/Terminado|Listo/.test(e))a=avisoCris(t);
+  return`<div class="t ${cls}${t.sobre?" sobre":""}"><div class="th"><span class="h">${esc(t.hora)}</span><span class="a">${esc(t.auto||t.titulo)} ${esc(t.patente)}</span><span class="pill ${cls}">${esc(e)}</span></div>
+  <p class="det">${t.sobre?'<span class="sob" style="margin:0 6px 0 0">SOBRETURNO</span>':""}${t.cliente?`<b>${esc(t.cliente)}</b><br>`:""}${esc(t.servicio)}</p>${a?`<div class="acts">${a}</div>`:""}</div>`}
 function card(t,i){if(DATA&&DATA.rol==="lavador")return t.bloqueo?"":cardLav(t,i);const e=t.estado,cls=e==="No vino"?"novino":e;
   if(t.bloqueo)return`<div class="t bloq"><div class="th"><span class="h">${esc(t.hora)}</span><span class="a">Horario bloqueado</span></div></div>`;
   const org=/web/i.test(t.origen)?"Web":/equipo/i.test(t.origen)?"Equipo":/tablero/i.test(t.origen)?"Tablero":t.origen?"Bot":"";
@@ -143,12 +150,12 @@ function card(t,i){if(DATA&&DATA.rol==="lavador")return t.bloqueo?"":cardLav(t,i
   if(e==="Agendado")a=`<button class="b p" data-e="Recibido" data-i="${i}">Recibido</button><button class="b" data-e="No vino" data-i="${i}">No vino</button>`;
   else if(e==="Recibido")a=`<button class="b p" data-e="Empezado" data-i="${i}">Empezado</button>`;
   else if(e==="Empezado")a=`<button class="b g" data-e="Terminado" data-i="${i}">Terminado</button>`;
-  else if(e==="Listo"||e==="Terminado")a=`${wa?`<a class="b wa" href="https://wa.me/${wa}?text=${encodeURIComponent("Hola "+first(t.cliente)+", tu "+(t.auto||"auto")+" ya está listo. Te esperamos en Hipólito Yrigoyen 3756.")}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Avisar que está listo</a>`:""}<button class="b p" data-e="Entregado" data-i="${i}">Entregado</button>`;
+  else if(e==="Listo"||e==="Terminado")a=`${avisoCris(t)}${wa?`<a class="b wa" href="https://wa.me/${wa}?text=${encodeURIComponent("Hola "+first(t.cliente)+", tu "+(t.auto||"auto")+" ya está listo. Te esperamos en Hipólito Yrigoyen 3756.")}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Avisar que está listo</a>`:""}<button class="b p" data-e="Entregado" data-i="${i}">Entregado</button>`;
   if(!pagado&&!/Cancelado|No vino/.test(e))a+=`<button class="b" data-pg="${i}">Cobrar</button>`;
   a+=`<button class="b s" data-m="${i}" aria-label="Más opciones">⋯</button>`;
   const more=`<div class="more" id="m${i}">${wa?`<a class="b wa" href="https://wa.me/${wa}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">WhatsApp del cliente</a>`:""}${e!=="Agendado"?`<button class="b" data-e="Agendado" data-i="${i}">Volver a agendado</button>`:""}${!/Cancelado/.test(e)?`<button class="b" data-x="${i}">Cancelar turno</button>`:""}</div>`;
-  return`<div class="t ${cls}"><div class="th"><span class="h">${esc(t.hora)}</span><span class="a">${esc(t.auto||t.titulo)} ${esc(t.patente)}</span><span class="pill ${cls}">${esc(e)}</span></div>
-  <p class="det">${t.cliente?`<b>${esc(t.cliente)}</b>`:""}${t.telefono?" · "+esc(t.telefono):""}<br>${esc(t.servicio)}${t.total?" · <b>"+esc(t.total)+"</b>":""}<br>Pago: ${esc(String(t.pago||"A definir").split("·")[0])}${org?`<span class="org">${org}</span>`:""}${t.estadoTxt&&e!=="Agendado"?`<br><span style="font-size:12px">${esc(t.estadoTxt)}</span>`:""}</p>
+  return`<div class="t ${cls}${t.sobre?" sobre":""}"><div class="th"><span class="h">${esc(t.hora)}</span><span class="a">${esc(t.auto||t.titulo)} ${esc(t.patente)}</span><span class="pill ${cls}">${esc(e)}</span></div>
+  <p class="det">${t.cliente?`<b>${esc(t.cliente)}</b>`:""}${t.telefono?" · "+esc(t.telefono):""}<br>${esc(t.servicio)}${t.total?" · <b>"+esc(t.total)+"</b>":""}<br>Pago: ${esc(String(t.pago||"A definir").split("·")[0])}${org?`<span class="org">${org}</span>`:""}${t.sobre?'<span class="sob">SOBRETURNO</span>':""}${t.estadoTxt&&e!=="Agendado"?`<br><span style="font-size:12px">${esc(t.estadoTxt)}</span>`:""}</p>
   <div class="acts">${a}</div>${more}</div>`}
 
 async function post(body){const j=await(await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({k:K},body))})).json();return j}
@@ -156,10 +163,11 @@ async function post(body){const j=await(await fetch(API,{method:"POST",headers:{
 function hhmm(){const n=new Date();return pad(n.getHours())+":"+pad(n.getMinutes())}
 async function setEstado(i,e,btn){const t=DATA.turnos[i],d=DAY,prev=[t.estado,t.estadoTxt];
   t.estado=e;t.estadoTxt=e+" · "+hhmm()+" · "+DATA.quien;putC(d,DATA);render();
-  toast(e==="Cancelado"?"Turno cancelado":e==="Terminado"?"Terminado. Le avisamos al equipo":"Marcado: "+e);
+  if(e!=="Terminado")toast(e==="Cancelado"?"Turno cancelado":"Marcado: "+e);
   /* Avisos al celular del equipo: llegó el auto, auto listo y cancelado (el turno nuevo avisa desde la web). */
-  const AV={Recibido:["Llegó el auto: ","Lo recibió "+DATA.quien+".","oncoming_automobile",4],Terminado:["Auto listo: ","Avisale al cliente desde la app (botón Avisar que está listo). Lo terminó "+DATA.quien+".","white_check_mark",5],Listo:["Auto listo: ","Avisale al cliente desde la app (botón Avisar que está listo). Lo marcó "+DATA.quien+".","white_check_mark",5],Cancelado:["Turno cancelado: ","Lo canceló "+DATA.quien+". El horario quedó libre.","x",4]}[e];
+  const AV={Recibido:["Llegó el auto: ","Lo recibió "+DATA.quien+".","oncoming_automobile",4],Terminado:["Auto listo: ","Lo terminó "+DATA.quien+". Avisale a Cristian (listo "+(t.patente||"")+").","white_check_mark",5],Listo:["Auto listo: ","Avisale al cliente desde la app (botón Avisar que está listo). Lo marcó "+DATA.quien+".","white_check_mark",5],Cancelado:["Turno cancelado: ","Lo canceló "+DATA.quien+". El horario quedó libre.","x",4]}[e];
   if(AV)try{fetch("https://ntfy.sh/",{method:"POST",body:JSON.stringify({topic:NTFY,title:AV[0]+(t.auto||"")+" ("+lbl(d).s+" "+t.hora+")",message:AV[1],tags:[AV[2]],priority:AV[3]})}).catch(()=>{})}catch(x){}
+  if(e==="Terminado")openSheet(`<h2>Auto terminado</h2><p class="det">${esc(t.auto||"")} ${esc(t.patente||"")}</p><p class="det">Mandale a Cristian el aviso desde tu WhatsApp, así le escribe al cliente que el auto está listo.</p><div class="acts">${avisoCris(t).replace('class="b g"','class="b g" id="crx"')}</div><div class="acts"><button class="b" id="cx">Después</button></div>`),$("cx").onclick=closeSheet,$("crx").addEventListener("click",()=>setTimeout(closeSheet,300));
   PEND++;let ok=false;try{const j=await post({accion:"estado",id:t.id,estado:e});ok=!!j.ok}catch(x){}
   PEND--;if(!ok){t.estado=prev[0];t.estadoTxt=prev[1];putC(d,DATA);if(d===DAY)render();toast("No se pudo guardar "+e+". Probá de nuevo.")}}
 
@@ -179,6 +187,26 @@ function cobrar(i){const t=DATA.turnos[i];openSheet(`<h2>Cobrar ${esc(t.hora)}</
   $("sh").querySelectorAll("[data-pago]").forEach(b=>b.onclick=async()=>{const prev=t.pago,d=DAY;t.pago=b.dataset.pago+" · "+hhmm()+" · "+DATA.quien;putC(d,DATA);closeSheet();render();toast(b.dataset.pago);
     PEND++;let ok=false;try{const j=await post({accion:"pago",id:t.id,pago:b.dataset.pago});ok=!!j.ok}catch(x){}
     PEND--;if(!ok){t.pago=prev;putC(d,DATA);if(d===DAY)render();toast("No se pudo guardar el cobro. Probá de nuevo.")}})}
+
+/* Auto que llega sin turno (Ángelo, 07/12/2026): entra como Recibido. Si la hora está ocupada, avisa y ofrece los huecos libres de hoy; si no queda ninguno, sobreturno. */
+let ST={hora:null,forzar:false};
+async function sinTurno(){const hoy=ymd(new Date());ST={hora:null,forzar:false};
+  openSheet(`<h2>Auto sin turno</h2><label>Patente</label><input id="sp" autocomplete="off" autocapitalize="characters" placeholder="AB123CD"><label>Auto (marca y modelo)</label><input id="sa" autocomplete="off" placeholder="Toyota Hilux"><label>Celular del cliente</label><input id="st" type="tel" inputmode="tel" placeholder="223 555 1234"><label>Nombre (opcional)</label><input id="sc" autocomplete="off" autocapitalize="words"><div id="sh2"><p class="det">Buscando lugar…</p></div><p class="err" id="se"></p><div class="acts"><button class="b g" id="sok" disabled>Dar ingreso</button><button class="b" id="scx">Cancelar</button></div>`);
+  $("scx").onclick=closeSheet;
+  let oc={};try{const j=await(await fetch(API+"?fecha="+hoy)).json();oc=j.ocupados||{}}catch(e){}
+  const now=new Date(),ya=pad(now.getHours())+":00",hs=horas(hoy).filter(h=>h>=ya),lib=hs.filter(h=>!(oc[h]>=1)),box=$("sh2");if(!box)return;
+  const elegir=(h,f)=>{ST={hora:h,forzar:f};box.querySelectorAll("[data-h]").forEach(x=>x.classList.toggle("on",x.dataset.h===h&&!f));const s=$("sbo");if(s)s.classList.toggle("g",f);$("sok").disabled=false;$("sok").textContent=f?"Cargar sobreturno "+h:"Dar ingreso "+h};
+  if(!hs.length)hs.push(ya);
+  if(lib[0]===ya){box.innerHTML=`<p class="det" style="margin-top:12px">Entra ahora, a las <b>${ya}</b>, como Recibido.</p>`;elegir(ya,false);return}
+  box.innerHTML=`<div class="warn">${horas(hoy).includes(ya)?"La hora de ahora ("+ya+") ya tiene turno.":"Ahora ("+ya+") está fuera del horario de recepción."} ${lib.length?"Elegí dónde meterlo:":"No queda ningún horario libre hoy."}</div>${lib.length?`<div class="slots" style="margin-top:10px">${lib.map(h=>`<button type="button" data-h="${h}">${h.slice(0,2)}</button>`).join("")}</div>`:`<div class="acts"><button class="b" id="sbo">Cargarlo igual como sobreturno (${ya})</button></div>`}`;
+  box.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="sbo")elegir(ya,true);else if(b.dataset.h)elegir(b.dataset.h,false)};
+  $("sok").onclick=async()=>{const b=$("sok"),er=m=>{$("se").textContent=m};const pat=$("sp").value.trim().toUpperCase().replace(/[\s-]/g,"");
+    if(!/^([A-Z]{2}\d{3}[A-Z]{2}|[A-Z]{3}\d{3})$/.test(pat))return er("Revisá la patente (AB123CD o ABC123).");if($("sa").value.trim().length<2)return er("Poné el auto.");if($("st").value.replace(/\D/g,"").length<10)return er("Poné el celular con característica (223…).");if(!ST.hora)return er("Elegí un horario.");
+    b.disabled=true;const tx=b.textContent;b.textContent="Guardando…";
+    try{const j=await post({accion:"nuevo",sinTurno:true,forzar:ST.forzar,fecha:hoy,hora:ST.hora,auto:$("sa").value,patente:pat,cliente:$("sc").value,telefono:$("st").value,servicio:"Lavado (sin turno)",precio:0,pago:"A definir"});
+      if(!j.ok){b.disabled=false;b.textContent=tx;return er(j.error==="ocupado"?"Ese horario se ocupó recién. Elegí otro.":j.error==="permiso"?"Tu link no puede cargar autos. Avisale a Julián.":"No se pudo guardar. Probá de nuevo.")}
+      try{fetch("https://ntfy.sh/",{method:"POST",body:JSON.stringify({topic:NTFY,title:(ST.forzar?"Sobreturno: ":"Auto sin turno: ")+$("sa").value+" "+pat+" ("+ST.hora+")",message:"Lo recibió "+DATA.quien+". Falta cargar servicio y precio.",tags:["oncoming_automobile"],priority:4})}).catch(()=>{})}catch(x){}
+      closeSheet();toast(ST.forzar?"Sobreturno cargado":"Auto ingresado");DAY=hoy;MEM[hoy]=null;try{localStorage.removeItem(cKey(hoy))}catch(x){}load()}catch(x){b.disabled=false;b.textContent=tx;er("Sin conexión. Probá de nuevo.")}}}
 
 /* Turno nuevo cargado por el equipo */
 let NV={dia:DAY,hora:null};
@@ -205,7 +233,7 @@ async function slots(){const d=NV.dia,box=$("ns");if(!box)return;const hs=horas(
   box.innerHTML=hs.map(h=>{const lib=!(oc[h]>=1)&&!(hoy&&Number(h.slice(0,2))<=now.getHours());return`<button type="button" data-h="${h}" ${lib?"":"disabled"}>${h.slice(0,2)}</button>`}).join("");
   box.onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;NV.hora=b.dataset.h;box.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));$("nh").textContent="· "+NV.hora}}
 
-$("fab").onclick=()=>{if(DATA)nuevo()};
+$("fab").onclick=()=>{if(!DATA)return;if(DATA.rol==="lavador")sinTurno();else nuevo()};
 $("rf").onclick=()=>load();
 $("prev").onclick=()=>{const d=new Date(DAY+"T12:00:00");d.setDate(d.getDate()-1);DAY=ymd(d);if(!getC(DAY)&&DATA)DATA=Object.assign({},DATA,{turnos:[]});load()};
 $("next").onclick=()=>{const d=new Date(DAY+"T12:00:00");d.setDate(d.getDate()+1);DAY=ymd(d);if(!getC(DAY)&&DATA)DATA=Object.assign({},DATA,{turnos:[]});load()};
