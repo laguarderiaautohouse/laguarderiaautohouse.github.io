@@ -194,7 +194,7 @@ function cardLav(t,i){const e=t.estado,cls=e==="No vino"?"novino":e;
   else if(/Terminado|Listo/.test(e))a=avisoCris(t);
   const clk=e==="Empezado"?clkHtml(t):"";
   return`<div class="t ${cls}${t.sobre?" sobre":""}"><div class="th"><span class="h">${esc(t.hora)}</span><span class="a">${esc(t.auto||t.titulo)} ${esc(t.patente)}</span><span class="pill ${cls}">${esc(e)}</span></div>
-  <p class="det">${t.sobre?'<span class="sob" style="margin:0 6px 0 0">SOBRETURNO</span>':""}${t.cliente?`<b>${esc(t.cliente)}</b><br>`:""}${esc(t.servicio)}</p>${clk}${a?`<div class="acts">${a}</div>`:""}</div>`}
+  <p class="det">${t.sobre?'<span class="sob" style="margin:0 6px 0 0">SOBRETURNO</span>':""}${t.cliente?`<b>${esc(t.cliente)}</b><br>`:""}${esc(t.servicio)}</p>${clk}<div class="acts">${a}${!/Cancelado|No vino/.test(e)&&DAY===ymd(new Date())?`<button class="b s" data-ed="${i}" aria-label="Modificar turno">✎ Modificar</button>`:""}</div></div>`}
 function card(t,i){if(DATA&&DATA.rol==="lavador")return t.bloqueo?"":cardLav(t,i);const e=t.estado,cls=e==="No vino"?"novino":e;
   if(t.bloqueo)return`<div class="t bloq"><div class="th"><span class="h">${esc(t.hora)}</span><span class="a">Horario bloqueado</span></div></div>`;
   const org=/web/i.test(t.origen)?"Web":/equipo/i.test(t.origen)?"Equipo":/tablero/i.test(t.origen)?"Tablero":t.origen?"Bot":"";
@@ -206,7 +206,7 @@ function card(t,i){if(DATA&&DATA.rol==="lavador")return t.bloqueo?"":cardLav(t,i
   else if(e==="Listo"||e==="Terminado")a=`${avisoCris(t)}${wa?`<a class="b wa" href="https://wa.me/${wa}?text=${encodeURIComponent("Hola "+first(t.cliente)+", tu "+(t.auto||"auto")+" ya está listo. Te esperamos en Hipólito Yrigoyen 3756.")}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Avisar que está listo</a>`:""}<button class="b p" data-e="Entregado" data-i="${i}">Entregado</button>`;
   if(!pagado&&!/Cancelado|No vino/.test(e))a+=`<button class="b" data-pg="${i}">Cobrar</button>`;
   a+=`<button class="b s" data-m="${i}" aria-label="Más opciones">⋯</button>`;
-  const more=`<div class="more" id="m${i}">${wa?`<a class="b wa" href="https://wa.me/${wa}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">WhatsApp del cliente</a>`:""}${e!=="Agendado"?`<button class="b" data-e="Agendado" data-i="${i}">Volver a agendado</button>`:""}${!/Cancelado/.test(e)?`<button class="b" data-x="${i}">Cancelar turno</button>`:""}</div>`;
+  const more=`<div class="more" id="m${i}">${wa?`<a class="b wa" href="https://wa.me/${wa}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">WhatsApp del cliente</a>`:""}${e!=="Agendado"?`<button class="b" data-e="Agendado" data-i="${i}">Volver a agendado</button>`:""}${!/Cancelado/.test(e)?`<button class="b" data-ed="${i}">✎ Modificar turno</button><button class="b" data-x="${i}">Cancelar turno</button>`:""}</div>`;
   return`<div class="t ${cls}${t.sobre?" sobre":""}"><div class="th"><span class="h">${esc(t.hora)}</span><span class="a">${esc(t.auto||t.titulo)} ${esc(t.patente)}</span><span class="pill ${cls}">${esc(e)}</span></div>
   <p class="det">${t.cliente?`<b>${esc(t.cliente)}</b>`:""}${t.telefono?" · "+esc(t.telefono):""}<br>${esc(t.servicio)}${t.total?" · <b>"+esc(t.total)+"</b>":""}<br>Pago: ${esc(String(t.pago||"A definir").split("·")[0])}${org?`<span class="org">${org}</span>`:""}${t.sobre?'<span class="sob">SOBRETURNO</span>':""}${t.estadoTxt&&e!=="Agendado"?`<br><span style="font-size:12px">${esc(t.estadoTxt)}</span>`:""}</p>
   ${e==="Empezado"?clkHtml(t):""}<div class="acts">${a}</div>${more}</div>`}
@@ -229,7 +229,8 @@ $("list").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)
   if(b.dataset.e){setEstado(Number(b.dataset.i),b.dataset.e,b);return}
   if(b.dataset.m){$("m"+b.dataset.m).classList.toggle("on");return}
   if(b.dataset.x){if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Tocá de nuevo para cancelar";b.style.background="#fbe5e1";b.style.color="#c0392b";return}setEstado(Number(b.dataset.x),"Cancelado",b);return}
-  if(b.dataset.pg){cobrar(Number(b.dataset.pg));return}});
+  if(b.dataset.pg){cobrar(Number(b.dataset.pg));return}
+  if(b.dataset.ed){editar(Number(b.dataset.ed));return}});
 
 function openSheet(h){$("sh").innerHTML=h;$("sheet").hidden=false}
 function closeSheet(){$("sheet").hidden=true}
@@ -246,7 +247,7 @@ function cobrar(i){const t=DATA.turnos[i];openSheet(`<h2>Cobrar ${esc(t.hora)}</
    Se elige servicio y turno de hoy; si la hora está ocupada se avisa, y si no queda ningún horario libre, sobreturno. */
 let ST={hora:null,forzar:false};
 async function sinTurno(){const hoy=ymd(new Date());ST={hora:null,forzar:false};const LAV=DATA.rol==="lavador";
-  openSheet(`<h2>Ingresar auto</h2><label>Patente</label><input id="sp" autocomplete="off" autocapitalize="characters" placeholder="AB123CD"><label>Auto (marca y modelo)</label><input id="sa" autocomplete="off" placeholder="Toyota Hilux"><label>Celular del cliente</label><input id="st" type="tel" inputmode="tel" placeholder="223 555 1234"><div id="sres" class="res"></div><label>Nombre</label><input id="sc" autocomplete="off" autocapitalize="words">
+  openSheet(`<h2>Ingresar auto</h2><label>Patente</label><input id="sp" autocomplete="off" autocapitalize="characters" placeholder="AB123CD"><label>Auto (marca y modelo)</label><input id="sa" autocomplete="off" placeholder="Toyota Hilux"><label>Celular del cliente (si lo tiene)</label><input id="st" type="tel" inputmode="tel" placeholder="223 555 1234"><div id="sres" class="res"></div><label>Nombre</label><input id="sc" autocomplete="off" autocapitalize="words">
   <label>Servicio</label><select id="ssv">${SERV.map((x,i)=>`<option value="${i}">${esc(x[0])}${!LAV&&x[1]?" · "+money(x[1]):""}</option>`).join("")}</select>
   <label>Turno <span id="sh3" style="text-transform:none;letter-spacing:0"></span></label><div id="sh2"><p class="det">Buscando lugar…</p></div><p class="err" id="se"></p><div class="acts"><button class="b g" id="sok" disabled>Ingresar</button><button class="b" id="scx">Cancelar</button></div>`);
   $("scx").onclick=closeSheet;
@@ -271,12 +272,40 @@ async function sinTurno(){const hoy=ymd(new Date());ST={hora:null,forzar:false};
   box.onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;if(b.id==="sbo")elegir(ya,true);else if(b.dataset.h)elegir(b.dataset.h,false)};
   if(lib[0]===ya)elegir(ya,false);
   $("sok").onclick=async()=>{const b=$("sok"),er=m=>{$("se").textContent=m};const pat=$("sp").value.trim().toUpperCase().replace(/[\s-]/g,"");
-    if(!/^([A-Z]{2}\d{3}[A-Z]{2}|[A-Z]{3}\d{3})$/.test(pat))return er("Revisá la patente (AB123CD o ABC123).");if($("sa").value.trim().length<2)return er("Poné el auto.");if($("st").value.replace(/\D/g,"").length<10)return er("Poné el celular con característica (223…).");if(!ST.hora)return er("Elegí el turno.");
+    if(!/^([A-Z]{2}\d{3}[A-Z]{2}|[A-Z]{3}\d{3})$/.test(pat))return er("Revisá la patente (AB123CD o ABC123).");if($("sa").value.trim().length<2)return er("Poné el auto.");const tl=$("st").value.replace(/\D/g,"");if(tl&&tl.length<10)return er("El celular va con característica (223…), o dejalo vacío.");if(!ST.hora)return er("Elegí el turno.");
     const sv=SERV[$("ssv").value];b.disabled=true;const tx=b.textContent;b.textContent="Guardando…";
     try{const j=await post({accion:"nuevo",sinTurno:true,forzar:ST.forzar,fecha:hoy,hora:ST.hora,auto:$("sa").value,patente:pat,cliente:$("sc").value,telefono:$("st").value,servicio:sv[0],precio:sv[1]||0,pago:"A definir"});
       if(!j.ok){b.disabled=false;b.textContent=tx;return er(j.error==="ocupado"?"Ese horario se ocupó recién. Elegí otro.":j.error==="permiso"?"Tu link no puede ingresar autos. Avisale a Julián.":"No se pudo guardar. Probá de nuevo.")}
       try{fetch("https://ntfy.sh/",{method:"POST",body:JSON.stringify({topic:NTFY,title:(ST.forzar?"Sobreturno: ":"Auto ingresado: ")+$("sa").value+" "+pat+" ("+ST.hora+")",message:sv[0]+" · lo recibió "+DATA.quien+".",tags:["oncoming_automobile"],priority:4})}).catch(()=>{})}catch(x){}
       closeSheet();toast(ST.forzar?"Sobreturno cargado":"Auto ingresado");DAY=hoy;MEM[hoy]=null;try{localStorage.removeItem(cKey(hoy))}catch(x){}load()}catch(x){b.disabled=false;b.textContent=tx;er("Sin conexión. Probá de nuevo.")}}}
+
+
+/* Modificar un turno (Ángelo, 09/12/2026): patente, auto, celular, nombre, servicio y horario. Solo se mandan los datos que cambiaron. */
+async function editar(i){const t=DATA.turnos[i],d=DAY,LAV=DATA.rol==="lavador";const pat0=patDe(t);
+  let sv0=SERV.findIndex(x=>x[0].toLowerCase()===String(t.servicio||"").toLowerCase());
+  openSheet(`<h2>Modificar turno</h2><p class="det">${esc(t.hora)} · ${esc(t.auto||t.titulo)}</p><label>Patente</label><input id="ep" autocomplete="off" autocapitalize="characters" value="${esc(pat0)}"><label>Auto (marca y modelo)</label><input id="ea" autocomplete="off" value="${esc(t.auto||"")}">
+  <label>Celular del cliente (si lo tiene)</label><input id="et" type="tel" inputmode="tel" value="${esc(t.telefono||"")}" placeholder="${LAV?"Dejalo vacío para no cambiarlo":""}"><label>Nombre</label><input id="ec" autocomplete="off" autocapitalize="words" value="${esc(t.cliente||"")}">
+  <label>Servicio</label><select id="esv">${sv0<0?`<option value="-1">${esc(t.servicio||"Sin cambiar")}</option>`:""}${SERV.map((x,k)=>`<option value="${k}" ${k===sv0?"selected":""}>${esc(x[0])}${!LAV&&x[1]?" · "+money(x[1]):""}</option>`).join("")}</select>
+  <label>Horario <span id="eh" style="text-transform:none;letter-spacing:0">· ${esc(t.hora)}</span></label><div id="eslots"><p class="det">Buscando…</p></div><p class="err" id="ee"></p><div class="acts"><button class="b g" id="eok">Guardar cambios</button><button class="b" id="ecx">Cancelar</button></div>`);
+  $("ecx").onclick=closeSheet;let H={hora:t.hora,forzar:false};
+  let oc={};try{const j=await(await fetch(API+"?fecha="+d)).json();oc=j.ocupados||{}}catch(e){}
+  const now=new Date(),hoy=ymd(now)===d,hs=horas(d).filter(h=>!hoy||Number(h.slice(0,2))>=now.getHours()||h===t.hora),box=$("eslots");if(!box)return;
+  const lib=hs.filter(h=>h===t.hora||!(oc[h]>=1));
+  box.innerHTML=`<div class="slots">${hs.map(h=>`<button type="button" data-h="${h}" class="${h===t.hora?"on":""}" ${h===t.hora||!(oc[h]>=1)?"":"disabled"}>${h.slice(0,2)}</button>`).join("")}</div>${lib.length<=1?`<div class="acts"><button class="b" id="ebo" type="button">Pasarlo igual como sobreturno</button></div><p class="det" id="ebh" hidden>Tocá la hora a la que lo pasás.</p>`:""}`;
+  box.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="ebo"){H.forzar=true;b.classList.add("g");box.querySelectorAll("[data-h]").forEach(x=>x.disabled=false);$("ebh").hidden=false;return}
+    if(b.dataset.h&&!b.disabled){H.hora=b.dataset.h;box.querySelectorAll("[data-h]").forEach(x=>x.classList.toggle("on",x===b));$("eh").textContent="· "+H.hora+(H.forzar&&H.hora!==t.hora?" (sobreturno)":"")}};
+  $("eok").onclick=async()=>{const b=$("eok"),er=m=>{$("ee").textContent=m};const ch={};
+    const pat=$("ep").value.trim().toUpperCase().replace(/[\s-]/g,"");if(pat!==pat0){if(pat&&!/^([A-Z]{2}\d{3}[A-Z]{2}|[A-Z]{3}\d{3})$/.test(pat))return er("Revisá la patente (AB123CD o ABC123).");ch.patente=pat}
+    const au=$("ea").value.trim();if(au!==String(t.auto||"").trim()){if(au.length<2)return er("Poné el auto.");ch.auto=au}
+    const tl=$("et").value.replace(/\D/g,"");if(tl&&tl!==String(t.telefono||"").replace(/\D/g,"")){if(tl.length<10)return er("El celular va con característica (223…).");ch.telefono=tl}
+    const cl=$("ec").value.trim();if(cl&&cl!==String(t.cliente||"").trim())ch.cliente=cl;
+    const k=Number($("esv").value);if(k>=0&&k!==sv0){ch.servicio=SERV[k][0];if(SERV[k][1])ch.precio=SERV[k][1]}
+    if(H.hora!==t.hora)ch.hora=H.hora;
+    if(!Object.keys(ch).length){closeSheet();toast("Sin cambios");return}
+    b.disabled=true;b.textContent="Guardando…";
+    try{const j=await post({accion:"editar",id:t.id,cambios:ch,forzar:H.forzar});
+      if(!j.ok){b.disabled=false;b.textContent="Guardar cambios";return er(j.error==="ocupado"?"Ese horario ya tiene turno. Elegí otro o pasalo como sobreturno.":j.error==="permiso"?"Solo podés modificar turnos de hoy.":"No se pudo guardar. Probá de nuevo.")}
+      closeSheet();toast("Turno modificado");MEM[d]=null;try{localStorage.removeItem(cKey(d))}catch(x){}load()}catch(x){b.disabled=false;b.textContent="Guardar cambios";er("Sin conexión. Probá de nuevo.")}}}
 
 /* Turno nuevo cargado por el equipo */
 let NV={dia:DAY,hora:null};
