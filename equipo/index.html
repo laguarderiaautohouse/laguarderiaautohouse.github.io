@@ -252,7 +252,7 @@ async function sinTurno(){const hoy=ymd(new Date());ST={hora:null,forzar:false};
   <label>Turno <span id="sh3" style="text-transform:none;letter-spacing:0"></span></label><div id="sh2"><p class="det">Buscando lugar…</p></div><p class="err" id="se"></p><div class="acts"><button class="b g" id="sok" disabled>Ingresar</button><button class="b" id="scx">Cancelar</button></div>`);
   $("scx").onclick=closeSheet;
   /* Autocompletar */
-  const fill=r=>{if(r.patente&&!$("sp").value.trim())$("sp").value=r.patente;if(r.auto&&!$("sa").value.trim())$("sa").value=r.auto;if(r.tel&&!$("st").value.trim())$("st").value=r.tel;if(r.nombre&&!$("sc").value.trim())$("sc").value=r.nombre;
+  let TELDE="";const fill=r=>{if(r.patente&&!$("sp").value.trim())$("sp").value=r.patente;if(!r.tel&&r.telGuardado&&!$("st").value.trim()){TELDE=r.patente;$("st").placeholder="Ya está guardado (no se muestra)"};if(r.auto&&!$("sa").value.trim())$("sa").value=r.auto;if(r.tel&&!$("st").value.trim())$("st").value=r.tel;if(r.nombre&&!$("sc").value.trim())$("sc").value=r.nombre;
     const k=SERV.findIndex(x=>x[0].toLowerCase()===String(r.tipo||"").toLowerCase());if(k>=0)$("ssv").value=k;$("sres").innerHTML=""};
   let last="";const buscar=async q=>{q=q.trim();if(!q||q===last)return;last=q;const box=$("sres");box.innerHTML='<p class="det" style="margin:0">Buscando cliente…</p>';
     try{const j=await(await fetch(API+"?k="+encodeURIComponent(K)+"&buscar="+encodeURIComponent(q))).json();if(last!==q)return;const R=(j.ok&&j.res)||[];
@@ -262,7 +262,8 @@ async function sinTurno(){const hoy=ymd(new Date());ST={hora:null,forzar:false};
       box.onclick=e=>{const b=e.target.closest("[data-r]");if(b)fill(R[Number(b.dataset.r)])}}catch(e){box.innerHTML=""}};
   $("sp").addEventListener("input",()=>{const v=$("sp").value.toUpperCase().replace(/[\s-]/g,"");if(/^([A-Z]{2}\d{3}[A-Z]{2}|[A-Z]{3}\d{3})$/.test(v))buscar(v)});
   $("st").addEventListener("input",()=>{const v=$("st").value.replace(/\D/g,"");if(v.length>=10)buscar(v)});
-  $("sa").addEventListener("change",()=>{if(!$("sp").value.trim()&&!$("st").value.trim()&&$("sa").value.trim().length>=4)buscar($("sa").value)});
+  $("st").addEventListener("input",()=>{if($("st").value.trim())TELDE=""});
+  if(!LAV)$("sa").addEventListener("change",()=>{if(!$("sp").value.trim()&&!$("st").value.trim()&&$("sa").value.trim().length>=4)buscar($("sa").value)});
   /* Turno */
   let oc={};try{const j=await(await fetch(API+"?fecha="+hoy)).json();oc=j.ocupados||{}}catch(e){}
   const now=new Date(),ya=pad(now.getHours())+":00",hs=horas(hoy).filter(h=>h>=ya),lib=hs.filter(h=>!(oc[h]>=1)),box=$("sh2");if(!box)return;
@@ -274,7 +275,7 @@ async function sinTurno(){const hoy=ymd(new Date());ST={hora:null,forzar:false};
   $("sok").onclick=async()=>{const b=$("sok"),er=m=>{$("se").textContent=m};const pat=$("sp").value.trim().toUpperCase().replace(/[\s-]/g,"");
     if(!/^([A-Z]{2}\d{3}[A-Z]{2}|[A-Z]{3}\d{3})$/.test(pat))return er("Revisá la patente (AB123CD o ABC123).");if($("sa").value.trim().length<2)return er("Poné el auto.");const tl=$("st").value.replace(/\D/g,"");if(tl&&tl.length<10)return er("El celular va con característica (223…), o dejalo vacío.");if(!ST.hora)return er("Elegí el turno.");
     const sv=SERV[$("ssv").value];b.disabled=true;const tx=b.textContent;b.textContent="Guardando…";
-    try{const j=await post({accion:"nuevo",sinTurno:true,forzar:ST.forzar,fecha:hoy,hora:ST.hora,auto:$("sa").value,patente:pat,cliente:$("sc").value,telefono:$("st").value,servicio:sv[0],precio:sv[1]||0,pago:"A definir"});
+    try{const j=await post({accion:"nuevo",sinTurno:true,forzar:ST.forzar,fecha:hoy,hora:ST.hora,auto:$("sa").value,patente:pat,cliente:$("sc").value,telefono:$("st").value,telDe:(!$("st").value.trim()&&TELDE===pat)?pat:"",servicio:sv[0],precio:sv[1]||0,pago:"A definir"});
       if(!j.ok){b.disabled=false;b.textContent=tx;return er(j.error==="ocupado"?"Ese horario se ocupó recién. Elegí otro.":j.error==="permiso"?"Tu link no puede ingresar autos. Avisale a Julián.":"No se pudo guardar. Probá de nuevo.")}
       try{fetch("https://ntfy.sh/",{method:"POST",body:JSON.stringify({topic:NTFY,title:(ST.forzar?"Sobreturno: ":"Auto ingresado: ")+$("sa").value+" "+pat+" ("+ST.hora+")",message:sv[0]+" · lo recibió "+DATA.quien+".",tags:["oncoming_automobile"],priority:4})}).catch(()=>{})}catch(x){}
       closeSheet();toast(ST.forzar?"Sobreturno cargado":"Auto ingresado");DAY=hoy;MEM[hoy]=null;try{localStorage.removeItem(cKey(hoy))}catch(x){}load()}catch(x){b.disabled=false;b.textContent=tx;er("Sin conexión. Probá de nuevo.")}}}
