@@ -72,6 +72,7 @@ header h1 small{display:block;font:700 13px var(--f);letter-spacing:.02em;color:
 .toast[hidden]{display:none}
 .sob{font:800 11px var(--f);letter-spacing:.04em;background:#fdeaea;color:var(--r);border:1px solid #f3c4c0;border-radius:8px;padding:2px 7px;margin-left:6px;vertical-align:middle}
 .t.sobre{border-left-style:dashed}
+.t.volvio{border:2px solid #c0392b;background:#fdf0ee}.vol{display:block;margin-top:8px;background:#c0392b;color:#fff;border-radius:10px;padding:8px 10px;font:700 14px var(--f)}
 .res{display:flex;flex-direction:column;gap:6px;margin-top:8px}.res button{text-align:left;min-height:46px;border-radius:12px;border:1px solid #cde8d7;background:var(--gs);color:var(--g2);font:600 14px var(--f);padding:6px 12px;cursor:pointer}
 .clk{margin-top:10px;background:var(--cs);border-radius:14px;padding:10px 12px}.clk .n{font:800 34px/1 var(--d)}.clk .o{font-size:13px;color:var(--mut);font-weight:600}.clk .bar{height:10px;border-radius:99px;background:#fff;margin-top:8px;overflow:hidden}.clk .bar i{display:block;height:100%;border-radius:99px;background:var(--g);transition:width .5s}
 .clk.amarillo{background:var(--ys)}.clk.amarillo .bar i{background:var(--y)}.clk.rojo{background:var(--rs)}.clk.rojo .bar i{background:var(--r)}
@@ -181,7 +182,7 @@ function resultado(t){const ini=iniDe(t);if(!ini)return null;const min=Math.roun
   const s=(TIEM?stats(DATA.quien):{})[seg];if(!s||!s.obj)return{min,seg,ini:hh,color:"medicion",pts:20,obj:"",record:false};
   const o=Math.floor(s.obj),color=min<=o?"verde":min<=o*1.2?"amarillo":"rojo",record=s.best!=null&&min<s.best;
   return{min,seg,ini:hh,color,obj:o,record,pts:{verde:30,amarillo:20,rojo:10}[color]+(record?20:0)}}
-function festejo(r,t,after){const f=$("fin");if(!r||r.color==="a revisar"){after();return}
+function festejo(r,t,after){const f=$("fin");if(!r||r.color==="a revisar"||r.color==="rehecho"){after();return}
   const T={verde:["✓","Hecho"],amarillo:["✓","Bien, casi"],rojo:["✓","Terminado"],medicion:["✓","Medido"]}[r.color];
   const sub={verde:"Le ganaste a tu promedio",amarillo:"Un poco arriba del objetivo",rojo:"El próximo sale más rápido",medicion:"Estamos aprendiendo tu tiempo"}[r.color];
   f.className="fin "+r.color;f.innerHTML=`<div class="tk">${T[0]}</div><h3>${T[1]}</h3><p>${esc(t.auto||"")} · ${r.min} min${r.obj?" (objetivo "+r.obj+")":""}</p><p style="font-weight:600;opacity:.9">${sub}</p><div class="pt">+${r.pts}</div>${r.record?'<div class="rc">Récord nuevo 🏆</div>':""}`;
@@ -189,13 +190,16 @@ function festejo(r,t,after){const f=$("fin");if(!r||r.color==="a revisar"){after
   setTimeout(()=>{f.hidden=true;after()},2600)}
 function crisUrl(t){return "https://wa.me/"+CRISTIAN+"?text="+encodeURIComponent("listo "+patDe(t))}
 function avisoCris(t){return`<a class="b g" href="${crisUrl(t)}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Avisar a Cristian: listo ${esc(patDe(t))}</a>`}
+/* Mal terminado (Julián, 09/12/2026): el admin lo marca, el auto vuelve a Recibido en rojo y le descuenta puntos a quien lo terminó. */
+const PEN_MAL=50;
+function volHtml(t){if(!t.volvio)return"";const m=String(t.volvio).split(" · ");return`<span class="vol">↩ Volvió: salió mal terminado${m[3]?" · "+esc(m[3]):""} (−${PEN_MAL} pts)</span>`}
 function cardLav(t,i){const e=t.estado,cls=e==="No vino"?"novino":e;
   let a="";if(e==="Agendado")a=`<button class="b p" data-e="Recibido" data-i="${i}">Recibido</button>`;
   else if(e==="Recibido")a=`<button class="b p" data-e="Empezado" data-i="${i}">Empezado</button>`;
   else if(e==="Empezado")a=`<button class="b g" data-e="Terminado" data-i="${i}">Terminado</button>`;
   else if(/Terminado|Listo/.test(e))a=avisoCris(t);
   const clk=e==="Empezado"?clkHtml(t):"";
-  return`<div class="t ${cls}${t.sobre?" sobre":""}"><div class="th"><span class="h">${esc(t.hora)}</span><span class="a">${esc(t.auto||t.titulo)} ${esc(t.patente)}</span><span class="pill ${cls}">${esc(e)}</span></div>
+  return`<div class="t ${cls}${t.sobre?" sobre":""}${t.volvio?" volvio":""}"><div class="th"><span class="h">${esc(t.hora)}</span><span class="a">${esc(t.auto||t.titulo)} ${esc(t.patente)}</span><span class="pill ${cls}">${esc(e)}</span></div>${volHtml(t)}
   <p class="det">${t.sobre?'<span class="sob" style="margin:0 6px 0 0">SOBRETURNO</span>':""}${t.cliente?`<b>${esc(t.cliente)}</b><br>`:""}${esc(t.servicio)}</p>${clk}<div class="acts">${a}${!/Cancelado|No vino/.test(e)&&DAY===ymd(new Date())?`<button class="b s" data-ed="${i}" aria-label="Modificar turno">✎ Modificar</button>`:""}</div></div>`}
 function card(t,i){if(DATA&&DATA.rol==="lavador")return t.bloqueo?"":cardLav(t,i);const e=t.estado,cls=e==="No vino"?"novino":e;
   if(t.bloqueo)return`<div class="t bloq"><div class="th"><span class="h">${esc(t.hora)}</span><span class="a">Horario bloqueado</span></div></div>`;
@@ -209,14 +213,16 @@ function card(t,i){if(DATA&&DATA.rol==="lavador")return t.bloqueo?"":cardLav(t,i
   if(!pagado&&!/Cancelado|No vino/.test(e))a+=`<button class="b" data-pg="${i}">Cobrar</button>`;
   a+=`<button class="b s" data-m="${i}" aria-label="Más opciones">⋯</button>`;
   const more=`<div class="more" id="m${i}">${wa?`<a class="b wa" href="https://wa.me/${wa}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">WhatsApp del cliente</a>`:""}${e!=="Agendado"?`<button class="b" data-e="Agendado" data-i="${i}">Volver a agendado</button>`:""}${!/Cancelado/.test(e)?`<button class="b" data-ed="${i}">✎ Modificar turno</button><button class="b" data-x="${i}">Cancelar turno</button>`:""}</div>`;
-  return`<div class="t ${cls}${t.sobre?" sobre":""}"><div class="th"><span class="h">${esc(t.hora)}</span><span class="a">${esc(t.auto||t.titulo)} ${esc(t.patente)}</span><span class="pill ${cls}">${esc(e)}</span></div>
+  return`<div class="t ${cls}${t.volvio?" volvio":""}${t.sobre?" sobre":""}"><div class="th"><span class="h">${esc(t.hora)}</span><span class="a">${esc(t.auto||t.titulo)} ${esc(t.patente)}</span><span class="pill ${cls}">${esc(e)}</span></div>${volHtml(t)}
   <p class="det">${t.cliente?`<b>${esc(t.cliente)}</b>`:""}${t.telefono?" · "+esc(t.telefono):""}<br>${esc(t.servicio)}${t.total?" · <b>"+esc(t.total)+"</b>":""}<br>Pago: ${esc(String(t.pago||"A definir").split("·")[0])}${org?`<span class="org">${org}</span>`:""}${t.sobre?'<span class="sob">SOBRETURNO</span>':""}${t.estadoTxt&&e!=="Agendado"?`<br><span style="font-size:12px">${esc(t.estadoTxt)}</span>`:""}</p>
-  ${e==="Empezado"?clkHtml(t):""}<div class="acts">${a}</div>${more}</div>`}
+  ${e==="Empezado"?clkHtml(t):""}<div class="acts">${a}${/Terminado|Listo|Entregado/.test(e)?`<button class="b" data-mal="${i}" style="color:#c0392b;border-color:#f3c4c0">✗ Mal terminado</button>`:""}</div>${more}</div>`}
 
+async function malTerminado(i,b){const t=DATA.turnos[i];let mot="";try{mot=(prompt("Qué quedó mal? (opcional)")||"").trim().slice(0,80)}catch(_){}b.disabled=true;b.textContent="Guardando…";
+  try{const j=await post({accion:"malterminado",id:t.id,motivo:mot,pen:PEN_MAL});if(j.ok){t.estado="Recibido";t.estadoTxt="Recibido · "+hhmm()+" · "+DATA.quien;t.volvio="mal terminado · "+hhmm()+" · "+DATA.quien+(mot?" · "+mot:"");putC(DAY,DATA);render();toast("Marcado mal terminado"+(j.quien?": −"+PEN_MAL+" pts a "+j.quien:""));loadTiempos();return}toast("No se pudo marcar: "+(j.error||"error"))}catch(x){toast("No se pudo marcar. Probá de nuevo.")}b.disabled=false;b.textContent="✗ Mal terminado"}
 async function post(body){const j=await(await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({k:K},body))})).json();return j}
 /* El cambio se ve en el momento; se guarda por detrás y, si falla, vuelve atrás y avisa. */
 function hhmm(){const n=new Date();return pad(n.getHours())+":"+pad(n.getMinutes())}
-async function setEstado(i,e,btn){const t=DATA.turnos[i],d=DAY,prev=[t.estado,t.estadoTxt];const RES=e==="Terminado"?resultado(t):null;
+async function setEstado(i,e,btn){const t=DATA.turnos[i],d=DAY,prev=[t.estado,t.estadoTxt];let RES=e==="Terminado"?resultado(t):null;if(RES&&t.volvio)RES=Object.assign({},RES,{color:"rehecho",pts:0,record:false});
   t.estado=e;t.estadoTxt=e+" · "+hhmm()+" · "+DATA.quien;putC(d,DATA);render();
   if(e!=="Terminado")toast(e==="Cancelado"?"Turno cancelado":"Marcado: "+e);
   /* Avisos al celular del equipo: llegó el auto, auto listo y cancelado (el turno nuevo avisa desde la web). */
@@ -232,6 +238,7 @@ $("list").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)
   if(b.dataset.m){$("m"+b.dataset.m).classList.toggle("on");return}
   if(b.dataset.x){if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Tocá de nuevo para cancelar";b.style.background="#fbe5e1";b.style.color="#c0392b";return}setEstado(Number(b.dataset.x),"Cancelado",b);return}
   if(b.dataset.pg){cobrar(Number(b.dataset.pg));return}
+  if(b.dataset.mal){if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Tocá de nuevo: vuelve a lavarse y resta "+PEN_MAL+" pts";b.style.background="#fbe5e1";return}malTerminado(Number(b.dataset.mal),b);return}
   if(b.dataset.ed){editar(Number(b.dataset.ed));return}});
 
 function openSheet(h){$("sh").innerHTML=h;$("sheet").hidden=false}
