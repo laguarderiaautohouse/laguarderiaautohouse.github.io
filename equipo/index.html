@@ -82,6 +82,7 @@ header h1 small{display:block;font:700 13px var(--f);letter-spacing:.02em;color:
 .fin .tk{width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font:800 70px/1 var(--d);margin-bottom:14px}
 .fin h3{margin:0;font:800 40px/1.05 var(--d)}.fin p{margin:8px 0 0;font:700 18px var(--f)}.fin .pt{margin-top:16px;font:800 46px/1 var(--d)}.fin .rc{margin-top:10px;background:#fff;color:#12804a;border-radius:99px;padding:6px 16px;font:800 16px var(--f)}
 @keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.top{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin-bottom:12px}.top .hr{font:800 34px/1 var(--d);color:var(--g2);flex:none}.top .fe{flex:1;min-width:0;font-weight:700;font-size:14px;line-height:1.25}.top .fe small{display:block;color:var(--mut);font-weight:600;font-size:12px}.top .cl{flex:none;max-width:48%;text-align:right;font-weight:700;font-size:14px;line-height:1.25}.top .cl b{font:800 24px/1 var(--d)}.top .cl small{display:block;color:var(--mut);font-weight:600;font-size:12px}
 .warn{background:var(--ys);border:1px solid #f0dfa8;color:#6b4a10;border-radius:14px;padding:10px 12px;font-size:14px;margin-top:12px}
 .inst{background:var(--ys);border:1px solid #f0dfa8;color:#6b4a10;border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:14px}
 .inst b{color:#3d2a06}
@@ -90,6 +91,7 @@ header h1 small{display:block;font:700 13px var(--f);letter-spacing:.02em;color:
 </head><body>
 <div class="w">
   <header><img src="/logo.png" alt=""><h1>Auto <span class="m">Mío</span><small id="who">Lavadero · La Guardería</small></h1><button class="ico" id="rf" aria-label="Actualizar">⟳</button></header>
+  <div class="top" id="top"><span class="hr" id="hr">--:--</span><span class="fe" id="fe"></span><span class="cl" id="cl"><small>Clima…</small></span></div>
   <div id="inst" class="inst" hidden></div>
   <div class="days"><button class="ico" id="prev" aria-label="Día anterior">‹</button><b id="dl">Hoy</b><button class="ico" id="next" aria-label="Día siguiente">›</button></div>
   <div class="kpis" id="kpis"></div>
@@ -338,6 +340,15 @@ $("rf").onclick=()=>load();
 $("prev").onclick=()=>{const d=new Date(DAY+"T12:00:00");d.setDate(d.getDate()-1);DAY=ymd(d);if(!getC(DAY)&&DATA)DATA=Object.assign({},DATA,{turnos:[]});load()};
 $("next").onclick=()=>{const d=new Date(DAY+"T12:00:00");d.setDate(d.getDate()+1);DAY=ymd(d);if(!getC(DAY)&&DATA)DATA=Object.assign({},DATA,{turnos:[]});load()};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)load(true)});
+
+
+/* Hora, fecha y clima de Mar del Plata (Julián, 09/12/2026). Clima de Open-Meteo, se actualiza cada 30 minutos. */
+const WX={0:["☀️","Despejado"],1:["🌤️","Mayormente despejado"],2:["⛅","Parcialmente nublado"],3:["☁️","Nublado"],45:["🌫️","Niebla"],48:["🌫️","Niebla"],51:["🌦️","Llovizna"],53:["🌦️","Llovizna"],55:["🌦️","Llovizna"],61:["🌧️","Lluvia"],63:["🌧️","Lluvia"],65:["🌧️","Lluvia fuerte"],66:["🌧️","Lluvia helada"],67:["🌧️","Lluvia helada"],71:["🌨️","Nieve"],73:["🌨️","Nieve"],75:["🌨️","Nieve"],80:["🌦️","Chaparrones"],81:["🌧️","Chaparrones"],82:["⛈️","Chaparrones fuertes"],95:["⛈️","Tormenta"],96:["⛈️","Tormenta"],99:["⛈️","Tormenta"]};
+function reloj(){const n=new Date();$("hr").textContent=pad(n.getHours())+":"+pad(n.getMinutes());$("fe").innerHTML=esc(DIAS[n.getDay()].replace(/^./,c=>c.toUpperCase()))+"<small>"+n.getDate()+" de "+["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"][n.getMonth()]+"</small>"}
+async function clima(){try{const j=await(await fetch("https://api.open-meteo.com/v1/forecast?latitude=-38.0055&longitude=-57.5426&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FArgentina%2FBuenos_Aires&forecast_days=1")).json();
+  const c=j.current,d=j.daily,w=WX[c.weather_code]||["🌡️",""],ll=d.precipitation_probability_max?d.precipitation_probability_max[0]:null;
+  $("cl").innerHTML=`<b>${w[0]} ${Math.round(c.temperature_2m)}°</b><small>${esc(w[1])}</small><small>${Math.round(d.temperature_2m_min[0])}°/${Math.round(d.temperature_2m_max[0])}°${ll!=null?" · lluvia "+ll+"%":""}</small>`}catch(e){$("cl").innerHTML="<small>Sin datos del clima</small>"}}
+reloj();setInterval(reloj,15000);clima();setInterval(clima,30*60000);
 
 /* Cómo ponerlo en el inicio del celu (solo la primera vez, fuera de la app instalada) */
 (function(){const st=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone;let visto=false;try{visto=localStorage.getItem("lg_inst")==="1"}catch(e){}
