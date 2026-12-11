@@ -120,6 +120,14 @@ body.selm .car .ck{display:flex}body.selm .car .vp{visibility:hidden}.car.pk{out
 .shr{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:8px;padding:13px 8px;border-radius:4px;border:1px solid #333;background:transparent;color:#e8e5de;font-family:inherit;font-size:13px;font-weight:600;line-height:1;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}.shr svg{width:16px;height:16px;fill:currentColor}.shm{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.shm a,.shm button{padding:11px 4px;border-radius:4px;border:1px solid #333;background:#141414;color:#e8e5de;font-family:inherit;font-size:12px;font-weight:600;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer}.shm[hidden]{display:none}
 
 /* Cotizá tu usado: formulario de una pantalla. No guarda ni envía datos: solo arma el mensaje de WhatsApp. */
+.cot .fbtn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border:1.5px solid #c6a35a;border-radius:8px;color:#f0d79b;font:600 16px Montserrat,system-ui,sans-serif;cursor:pointer;margin-top:6px}
+.cot .fbtn svg{width:22px;height:22px}
+.cot .vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.cot .thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cot .thumbs:empty{display:none}
+.cot .thumbs div{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:#141414}
+.cot .thumbs img{width:100%;height:100%;object-fit:cover}
+.cot .thumbs button{position:absolute;top:2px;right:2px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:18px;line-height:1;cursor:pointer}
 .cot{position:fixed;inset:0;z-index:120;background:#0a0a0a;display:none;overflow-y:auto;text-align:left}
 .cot.on{display:block}
 .cot .cx{position:fixed;top:12px;right:12px;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid #333;background:#141414;color:#fff;font-size:22px;cursor:pointer}
@@ -350,9 +358,11 @@ st.addEventListener('touchend',function(){if(x0===null)return;st.style.backgroun
 </div>
 <fieldset><legend class="lb">Caja</legend><div class="seg" id="cCaja"><label><input type="radio" name="caja" value="manual"><span>Manual</span></label><label><input type="radio" name="caja" value="automática"><span>Automática</span></label></div></fieldset>
 <fieldset><legend class="lb">Qué querés hacer</legend><div class="seg" id="cPlan"><label><input type="radio" name="plan" value="Lo entrego en parte de pago."><span>Entregarlo en parte de pago</span></label><label><input type="radio" name="plan" value="Lo quiero vender."><span>Venderlo</span></label></div></fieldset>
-<p class="lb">Fotos para mandar en el chat</p>
-<ul class="ph"><li><b>1</b>Frente</li><li><b>2</b>Costado</li><li><b>3</b>Interior</li><li><b>4</b>Tablero con los km</li></ul>
-<p class="hint">Con 2 alcanza, mejor las 4. Las adjuntás en WhatsApp apenas se abre el chat.</p>
+<p class="lb">Fotos del auto</p>
+<label class="fbtn" for="cFotos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Cargar fotos</label>
+<input type="file" id="cFotos" accept="image/*" multiple class="vh">
+<div class="thumbs" id="cThumbs"></div>
+<p class="hint" id="cFotH">Elegí varias juntas de la galería: frente, costado, interior y tablero con los km.</p>
 <label class="lb" for="cNombre">Tu nombre <i>(opcional)</i></label>
 <input type="text" id="cNombre" maxlength="40" autocapitalize="words" enterkeyhint="done">
 <label class="chk" id="cIntW" hidden><input type="checkbox" id="cInt" checked><span>Me interesa el <strong id="cCar"></strong></span></label>
@@ -363,7 +373,8 @@ st.addEventListener('touchend',function(){if(x0===null)return;st.style.backgroun
 <div class="box" id="cotD" hidden>
 <p class="kick">YA CASI</p>
 <h2>Mandá el mensaje y sumá las fotos</h2>
-<p class="lead">Se abrió WhatsApp con el mensaje armado. Tocá enviar y adjuntá en el mismo chat las fotos: frente, costado, interior y tablero con los km.</p>
+<p class="lead" id="cotL">Se abrió WhatsApp con el mensaje armado. Tocá enviar y adjuntá en el mismo chat las fotos: frente, costado, interior y tablero con los km.</p>
+<button class="go" type="button" id="cotS" hidden style="margin-top:24px">Mandar las fotos por WhatsApp</button>
 <a class="go" id="cotA" href="#" target="_blank" rel="noopener" style="margin-top:24px">Abrir WhatsApp de nuevo</a>
 <button class="alt" type="button" id="cotE">Corregir los datos</button>
 <button class="alt" type="button" id="cotB">Volver al stock</button>
@@ -372,6 +383,13 @@ st.addEventListener('touchend',function(){if(x0===null)return;st.style.backgroun
 <script>
 (function(){
 var WA='5492236806606';
+/* Fotos desde la galería (Julián, 11/12/2026): se eligen varias juntas y, después del mensaje, se comparten al chat de WhatsApp */
+var FOTOS=[];
+function fotosPintar(){var t=document.getElementById('cThumbs');t.innerHTML='';FOTOS.forEach(function(f,i){var d=document.createElement('div');var im=document.createElement('img');im.src=f.u;im.alt='';var x=document.createElement('button');x.type='button';x.setAttribute('aria-label','Quitar foto');x.textContent='×';x.onclick=function(){URL.revokeObjectURL(f.u);FOTOS.splice(i,1);fotosPintar()};d.appendChild(im);d.appendChild(x);t.appendChild(d)});document.getElementById('cFotH').textContent=FOTOS.length?FOTOS.length+(FOTOS.length===1?' foto lista':' fotos listas')+'. Podés sumar más.':'Elegí varias juntas de la galería: frente, costado, interior y tablero con los km.'}
+document.getElementById('cFotos').addEventListener('change',function(e){[].slice.call(e.target.files||[]).forEach(function(f){if(FOTOS.length<10&&/^image\//.test(f.type))FOTOS.push({f:f,u:URL.createObjectURL(f)})});e.target.value='';fotosPintar()});
+function puedeCompartir(){try{return FOTOS.length&&navigator.canShare&&navigator.canShare({files:FOTOS.map(function(x){return x.f})})}catch(e){return false}}
+function fotosListas(){var b=document.getElementById('cotS'),l=document.getElementById('cotL');if(puedeCompartir()){b.hidden=false;l.textContent='1) En WhatsApp tocá enviar. 2) Volvé acá, tocá "Mandar las fotos" y elegí WhatsApp y nuestro chat: La Guardería te aparece primero.'}else{b.hidden=true;l.textContent=FOTOS.length?'Se abrió WhatsApp con el mensaje armado. Tocá enviar y adjuntá en el mismo chat las fotos que elegiste.':'Se abrió WhatsApp con el mensaje armado. Tocá enviar y adjuntá en el mismo chat las fotos: frente, costado, interior y tablero con los km.'}}
+document.getElementById('cotS').addEventListener('click',function(){if(!puedeCompartir())return;navigator.share({files:FOTOS.map(function(x){return x.f}),text:'Fotos de mi auto para cotizar'}).catch(function(){})});
 var $=function(i){return document.getElementById(i)},d=$('cot'),f=$('cotF'),done=$('cotD'),dlg=$('dlg'),pushed=false,last=null;
 function clean(v,n){return String(v||'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,n)}
 function carName(){var c=window.CARS&&window.LGCAR&&CARS[window.LGCAR];return c?c.t+' '+c.m.split(' · ')[0]:''}
@@ -412,7 +430,7 @@ var first=$(bad[0][0]);(first.querySelector('input')||first).focus();return}
 $('cErr').textContent='';
 o.auto=(!$('cIntW').hidden&&$('cInt').checked)?$('cCar').textContent:'';
 var u='https://wa.me/'+WA+'?text='+encodeURIComponent(msg(o));
-$('cotA').href=u;f.hidden=true;done.hidden=false;d.scrollTop=0;
+$('cotA').href=u;f.hidden=true;done.hidden=false;d.scrollTop=0;fotosListas();
 var w=null;try{w=window.open(u,'_blank')}catch(err){}if(w){try{w.opener=null}catch(err){}}else location.href=u});
 })();
 </script>
