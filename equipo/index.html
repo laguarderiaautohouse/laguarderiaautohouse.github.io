@@ -70,6 +70,7 @@ header h1 small{display:block;font:700 13px var(--f);letter-spacing:.02em;color:
 .err{color:var(--r);min-height:1.2em;margin:10px 0 0}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));background:var(--fg);color:#fff;padding:10px 18px;border-radius:99px;font-weight:700;z-index:30;max-width:calc(100% - 32px)}
 .toast[hidden]{display:none}
+.esp{font:800 11px var(--f);letter-spacing:.04em;background:#fff4dc;color:#8a5a00;border:1px solid #f0d49a;border-radius:8px;padding:2px 7px;margin:0 6px 4px 0;display:inline-block}.grp{font:800 13px var(--f);letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:14px 4px 8px}
 .sob{font:800 11px var(--f);letter-spacing:.04em;background:#fdeaea;color:var(--r);border:1px solid #f3c4c0;border-radius:8px;padding:2px 7px;margin-left:6px;vertical-align:middle}
 .t.sobre{border-left-style:dashed}
 .t.volvio{border:2px solid #c0392b;background:#fdf0ee}.vol{display:block;margin-top:8px;background:#c0392b;color:#fff;border-radius:10px;padding:8px 10px;font:700 14px var(--f)}
@@ -146,7 +147,8 @@ function render(){const L=lbl(DAY);$("dl").innerHTML=esc(L.t)+"<small>"+esc(L.s)
   if(LAV){const ter=act.filter(t=>/Terminado|Listo|Entregado/.test(t.estado)).length;$("kpis").style.gridTemplateColumns="repeat(3,1fr)";$("kpis").innerHTML=`<div class="kpi"><b>${act.length}</b><span>Turnos</span></div><div class="kpi"><b>${enc}</b><span>En curso</span></div><div class="kpi"><b>${ter}</b><span>Terminados</span></div>`}
   else $("kpis").innerHTML=`<div class="kpi"><b>${act.length}</b><span>Turnos</span></div><div class="kpi"><b>${enc}</b><span>En curso</span></div><div class="kpi"><b>${ent}</b><span>Entregados</span></div><div class="kpi"><b style="font-size:17px">${money(tot)}</b><span>Del día</span></div>`;
   if(!ts.length){$("list").innerHTML='<p class="msg">No hay turnos este día.</p>';return}
-  $("list").innerHTML=ts.map(card).join("");tick()}
+  const ix=ts.map((t,i)=>i),esp=ix.filter(i=>enEspera(ts[i])).sort((a,b)=>String(ts[a].espera)<String(ts[b].espera)?-1:1),rest=ix.filter(i=>!enEspera(ts[i]));
+  $("list").innerHTML=(esp.length?`<p class="grp">En espera (${esp.length}) · se empiezan cuando haya lugar</p>`+esp.map(i=>card(ts[i],i)).join("")+(rest.length?'<p class="grp">Agenda</p>':""):"")+rest.map(i=>card(ts[i],i)).join("");tick()}
 
 function patDe(t){if(t.patente)return String(t.patente).toUpperCase();const m=String((t.auto||"")+" "+(t.titulo||"")).toUpperCase().match(/\b([A-Z]{2}\s?\d{3}\s?[A-Z]{2}|[A-Z]{3}\s?\d{3})\b/);return m?m[1].replace(/\s/g,""):""}
 
@@ -192,6 +194,8 @@ function crisUrl(t){return "https://wa.me/"+CRISTIAN+"?text="+encodeURIComponent
 function avisoCris(t){return`<a class="b g" href="${crisUrl(t)}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Avisar a Cristian: listo ${esc(patDe(t))}</a>`}
 /* Mal terminado (Julián, 09/12/2026): el admin lo marca, el auto vuelve a Recibido en rojo y le descuenta puntos a quien lo terminó. */
 const PEN_MAL=50;
+function enEspera(t){return !!t.espera&&t.estado==="Recibido"}
+function espHtml(t){if(!enEspera(t))return"";const n=new Date(),m=/^(\d\d):(\d\d)/.exec(t.espera);let h="";if(m&&DAY===ymd(n)){const d=n.getHours()*60+n.getMinutes()-(+m[1]*60+ +m[2]);if(d>=0)h=" · hace "+(d<60?d+" min":Math.floor(d/60)+" h "+(d%60)+" min")}return`<span class="esp">EN ESPERA · pedido ${esc(t.espera)}${h}</span><br>`}
 function volHtml(t){if(!t.volvio)return"";const m=String(t.volvio).split(" · ");return`<span class="vol">↩ Volvió: salió mal terminado${m[3]?" · "+esc(m[3]):""} (−${PEN_MAL} pts)</span>`}
 function cardLav(t,i){const e=t.estado,cls=e==="No vino"?"novino":e;
   let a="";if(e==="Agendado")a=`<button class="b p" data-e="Recibido" data-i="${i}">Recibido</button>`;
@@ -199,8 +203,8 @@ function cardLav(t,i){const e=t.estado,cls=e==="No vino"?"novino":e;
   else if(e==="Empezado")a=`<button class="b g" data-e="Terminado" data-i="${i}">Terminado</button>`;
   else if(/Terminado|Listo/.test(e))a=avisoCris(t);
   const clk=e==="Empezado"?clkHtml(t):"";
-  return`<div class="t ${cls}${t.sobre?" sobre":""}${t.volvio?" volvio":""}"><div class="th"><span class="h">${esc(t.hora)}</span><span class="a">${esc(t.auto||t.titulo)} ${esc(t.patente)}</span><span class="pill ${cls}">${esc(e)}</span></div>${volHtml(t)}
-  <p class="det">${t.sobre?'<span class="sob" style="margin:0 6px 0 0">SOBRETURNO</span>':""}${t.cliente?`<b>${esc(t.cliente)}</b><br>`:""}${esc(t.servicio)}</p>${clk}<div class="acts">${a}${!/Cancelado|No vino/.test(e)&&DAY===ymd(new Date())?`<button class="b s" data-ed="${i}" aria-label="Modificar turno">✎ Modificar</button>`:""}</div></div>`}
+  return`<div class="t ${cls}${t.sobre?" sobre":""}${t.volvio?" volvio":""}"><div class="th"><span class="h">${esc(enEspera(t)?t.espera:t.hora)}</span><span class="a">${esc(t.auto||t.titulo)} ${esc(t.patente)}</span><span class="pill ${cls}">${esc(e)}</span></div>${volHtml(t)}
+  <p class="det">${espHtml(t)}${t.sobre?'<span class="sob" style="margin:0 6px 0 0">SOBRETURNO</span>':""}${t.cliente?`<b>${esc(t.cliente)}</b><br>`:""}${esc(t.servicio)}</p>${clk}<div class="acts">${a}${!/Cancelado|No vino/.test(e)&&DAY===ymd(new Date())?`<button class="b s" data-ed="${i}" aria-label="Modificar turno">✎ Modificar</button>`:""}</div></div>`}
 function card(t,i){if(DATA&&DATA.rol==="lavador")return t.bloqueo?"":cardLav(t,i);const e=t.estado,cls=e==="No vino"?"novino":e;
   if(t.bloqueo)return`<div class="t bloq"><div class="th"><span class="h">${esc(t.hora)}</span><span class="a">Horario bloqueado</span></div></div>`;
   const org=/web/i.test(t.origen)?"Web":/equipo/i.test(t.origen)?"Equipo":/tablero/i.test(t.origen)?"Tablero":t.origen?"Bot":"";
@@ -213,8 +217,8 @@ function card(t,i){if(DATA&&DATA.rol==="lavador")return t.bloqueo?"":cardLav(t,i
   if(!pagado&&!/Cancelado|No vino/.test(e))a+=`<button class="b" data-pg="${i}">Cobrar</button>`;
   a+=`<button class="b s" data-m="${i}" aria-label="Más opciones">⋯</button>`;
   const more=`<div class="more" id="m${i}">${wa?`<a class="b wa" href="https://wa.me/${wa}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">WhatsApp del cliente</a>`:""}${e!=="Agendado"?`<button class="b" data-e="Agendado" data-i="${i}">Volver a agendado</button>`:""}${!/Cancelado/.test(e)?`<button class="b" data-ed="${i}">✎ Modificar turno</button><button class="b" data-x="${i}">Cancelar turno</button>`:""}</div>`;
-  return`<div class="t ${cls}${t.volvio?" volvio":""}${t.sobre?" sobre":""}"><div class="th"><span class="h">${esc(t.hora)}</span><span class="a">${esc(t.auto||t.titulo)} ${esc(t.patente)}</span><span class="pill ${cls}">${esc(e)}</span></div>${volHtml(t)}
-  <p class="det">${t.cliente?`<b>${esc(t.cliente)}</b>`:""}${t.telefono?" · "+esc(t.telefono):""}<br>${esc(t.servicio)}${t.total?" · <b>"+esc(t.total)+"</b>":""}<br>Pago: ${esc(String(t.pago||"A definir").split("·")[0])}${org?`<span class="org">${org}</span>`:""}${t.sobre?'<span class="sob">SOBRETURNO</span>':""}${t.estadoTxt&&e!=="Agendado"?`<br><span style="font-size:12px">${esc(t.estadoTxt)}</span>`:""}</p>
+  return`<div class="t ${cls}${t.volvio?" volvio":""}${t.sobre?" sobre":""}"><div class="th"><span class="h">${esc(enEspera(t)?t.espera:t.hora)}</span><span class="a">${esc(t.auto||t.titulo)} ${esc(t.patente)}</span><span class="pill ${cls}">${esc(e)}</span></div>${volHtml(t)}
+  <p class="det">${espHtml(t)}${t.cliente?`<b>${esc(t.cliente)}</b>`:""}${t.telefono?" · "+esc(t.telefono):""}<br>${esc(t.servicio)}${t.total?" · <b>"+esc(t.total)+"</b>":""}<br>Pago: ${esc(String(t.pago||"A definir").split("·")[0])}${org?`<span class="org">${org}</span>`:""}${t.sobre?'<span class="sob">SOBRETURNO</span>':""}${t.estadoTxt&&e!=="Agendado"?`<br><span style="font-size:12px">${esc(t.estadoTxt)}</span>`:""}</p>
   ${e==="Empezado"?clkHtml(t):""}<div class="acts">${a}${/Terminado|Listo|Entregado/.test(e)?`<button class="b" data-mal="${i}" style="color:#c0392b;border-color:#f3c4c0">✗ Mal terminado</button>`:""}</div>${more}</div>`}
 
 async function malTerminado(i,b){const t=DATA.turnos[i];let mot="";try{mot=(prompt("Qué quedó mal? (opcional)")||"").trim().slice(0,80)}catch(_){}b.disabled=true;b.textContent="Guardando…";
@@ -254,7 +258,7 @@ function cobrar(i){const t=DATA.turnos[i];openSheet(`<h2>Cobrar ${esc(t.hora)}</
 
 /* Ingresar auto (Ángelo, 07/12/2026): el auto que llega entra como Recibido. Con la patente, el auto o el celular se completa el resto.
    Se elige servicio y turno de hoy; si la hora está ocupada se avisa, y si no queda ningún horario libre, sobreturno. */
-let ST={hora:null,forzar:false};
+let ST={hora:null,forzar:false,espera:false};
 async function sinTurno(){const hoy=ymd(new Date());ST={hora:null,forzar:false};const LAV=DATA.rol==="lavador";
   openSheet(`<h2>Ingresar auto</h2><label>Patente</label><input id="sp" autocomplete="off" autocapitalize="characters" placeholder="AB123CD"><label>Auto (marca y modelo)</label><input id="sa" autocomplete="off" placeholder="Toyota Hilux"><label>Celular del cliente (si lo tiene)</label><input id="st" type="tel" inputmode="tel" placeholder="223 555 1234"><div id="sres" class="res"></div><label>Nombre</label><input id="sc" autocomplete="off" autocapitalize="words">
   <label>Servicio</label><select id="ssv">${SERV.map((x,i)=>`<option value="${i}">${esc(x[0])}${!LAV&&x[1]?" · "+money(x[1]):""}</option>`).join("")}</select>
@@ -276,18 +280,18 @@ async function sinTurno(){const hoy=ymd(new Date());ST={hora:null,forzar:false};
   /* Turno */
   let oc={};try{const j=await(await fetch(API+"?fecha="+hoy)).json();oc=j.ocupados||{}}catch(e){}
   const now=new Date(),ya=pad(now.getHours())+":00",hs=horas(hoy).filter(h=>h>=ya),lib=hs.filter(h=>!(oc[h]>=1)),box=$("sh2");if(!box)return;
-  const elegir=(h,f)=>{ST={hora:h,forzar:f};box.querySelectorAll("[data-h]").forEach(x=>x.classList.toggle("on",x.dataset.h===h));const s=$("sbo");if(s)s.classList.toggle("g",f);$("sh3").textContent="· "+(f?"sobreturno ":"")+h;$("sok").disabled=false;$("sok").textContent=f?"Ingresar como sobreturno "+h:"Ingresar "+h};
+  const elegir=(h,f)=>{ST={hora:h,forzar:f,espera:false};box.querySelectorAll("[data-h]").forEach(x=>x.classList.toggle("on",x.dataset.h===h));const s=$("sbo");if(s)s.classList.toggle("g",f);const se=$("sesp");if(se)se.classList.remove("g");$("sh3").textContent="· "+(f?"sobreturno ":"")+h;$("sok").disabled=false;$("sok").textContent=f?"Ingresar como sobreturno "+h:"Ingresar "+h};
   const aviso=!horas(hoy).includes(ya)?`Ahora (${ya}) está fuera del horario de recepción.`:oc[ya]>=1?`La hora de ahora (${ya}) ya tiene turno.`:"";
-  box.innerHTML=`${aviso?`<div class="warn" style="margin-top:0">${aviso} ${lib.length?"Elegí dónde meterlo.":"No queda ningún horario libre hoy."}</div>`:""}${hs.length?`<div class="slots" style="margin-top:8px">${hs.map(h=>`<button type="button" data-h="${h}" ${oc[h]>=1?"disabled":""}>${h.slice(0,2)}</button>`).join("")}</div>`:""}${hs.length>lib.length||!hs.length?`<div class="acts"><button class="b" id="sbo" type="button">Sobreturno: elegir un horario ocupado</button></div><p class="det" id="sbh" hidden>Tocá la hora del sobreturno.</p>`:""}`;
-  let SOB=false;box.onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;if(b.id==="sbo"){if(!hs.length){elegir(ya,true);return}SOB=true;b.classList.add("g");box.querySelectorAll("[data-h]").forEach(x=>x.disabled=false);$("sbh").hidden=false;return}if(b.dataset.h)elegir(b.dataset.h,SOB&&oc[b.dataset.h]>=1)};
+  box.innerHTML=`<div class="acts" style="margin-top:0"><button class="b" id="sesp" type="button">Sin apuro: a la cola de espera</button></div><p class="det" style="margin-top:4px">Queda anotado con la hora de ahora y se empieza cuando haya lugar. Podés cargar varios.</p>${aviso?`<div class="warn" style="margin-top:0">${aviso} ${lib.length?"Elegí dónde meterlo.":"No queda ningún horario libre hoy."}</div>`:""}${hs.length?`<div class="slots" style="margin-top:8px">${hs.map(h=>`<button type="button" data-h="${h}" ${oc[h]>=1?"disabled":""}>${h.slice(0,2)}</button>`).join("")}</div>`:""}${hs.length>lib.length||!hs.length?`<div class="acts"><button class="b" id="sbo" type="button">Sobreturno: elegir un horario ocupado</button></div><p class="det" id="sbh" hidden>Tocá la hora del sobreturno.</p>`:""}`;
+  let SOB=false;box.onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;if(b.id==="sesp"){ST={hora:ya,forzar:true,espera:true};box.querySelectorAll("[data-h]").forEach(x=>x.classList.remove("on"));const so=$("sbo");if(so)so.classList.remove("g");b.classList.add("g");$("sh3").textContent="· en espera desde "+hhmm();$("sok").disabled=false;$("sok").textContent="Ingresar a la cola de espera";return}if(b.id==="sbo"){if(!hs.length){elegir(ya,true);return}SOB=true;b.classList.add("g");box.querySelectorAll("[data-h]").forEach(x=>x.disabled=false);$("sbh").hidden=false;return}if(b.dataset.h)elegir(b.dataset.h,SOB&&oc[b.dataset.h]>=1)};
   if(lib[0]===ya)elegir(ya,false);
   $("sok").onclick=async()=>{const b=$("sok"),er=m=>{$("se").textContent=m};const pat=$("sp").value.trim().toUpperCase().replace(/[\s-]/g,"");
     if(!/^([A-Z]{2}\d{3}[A-Z]{2}|[A-Z]{3}\d{3})$/.test(pat))return er("Revisá la patente (AB123CD o ABC123).");if($("sa").value.trim().length<2)return er("Poné el auto.");const tl=$("st").value.replace(/\D/g,"");if(tl&&tl.length<10)return er("El celular va con característica (223…), o dejalo vacío.");if(!ST.hora)return er("Elegí el turno.");
     const sv=SERV[$("ssv").value];b.disabled=true;const tx=b.textContent;b.textContent="Guardando…";
-    try{const j=await post({accion:"nuevo",sinTurno:true,forzar:ST.forzar,fecha:hoy,hora:ST.hora,auto:$("sa").value,patente:pat,cliente:$("sc").value,telefono:$("st").value,telDe:(!$("st").value.trim()&&TELDE===pat)?pat:"",servicio:sv[0],precio:sv[1]||0,pago:"A definir"});
+    try{const j=await post({accion:"nuevo",sinTurno:true,forzar:ST.forzar,espera:!!ST.espera,fecha:hoy,hora:ST.hora,auto:$("sa").value,patente:pat,cliente:$("sc").value,telefono:$("st").value,telDe:(!$("st").value.trim()&&TELDE===pat)?pat:"",servicio:sv[0],precio:sv[1]||0,pago:"A definir"});
       if(!j.ok){b.disabled=false;b.textContent=tx;return er(j.error==="ocupado"?"Ese horario se ocupó recién. Elegí otro.":j.error==="permiso"?"Tu link no puede ingresar autos. Avisale a Julián.":"No se pudo guardar. Probá de nuevo.")}
-      try{fetch("https://ntfy.sh/",{method:"POST",body:JSON.stringify({topic:NTFY,title:(ST.forzar?"Sobreturno: ":"Auto ingresado: ")+$("sa").value+" "+pat+" ("+ST.hora+")",message:sv[0]+" · lo recibió "+DATA.quien+".",tags:["oncoming_automobile"],priority:4})}).catch(()=>{})}catch(x){}
-      closeSheet();toast(ST.forzar?"Sobreturno cargado":"Auto ingresado");DAY=hoy;MEM[hoy]=null;try{localStorage.removeItem(cKey(hoy))}catch(x){}load()}catch(x){b.disabled=false;b.textContent=tx;er("Sin conexión. Probá de nuevo.")}}}
+      try{fetch("https://ntfy.sh/",{method:"POST",body:JSON.stringify({topic:NTFY,title:(ST.espera?"En espera: ":ST.forzar?"Sobreturno: ":"Auto ingresado: ")+$("sa").value+" "+pat+" ("+(ST.espera?"pedido "+hhmm():ST.hora)+")",message:sv[0]+" · lo recibió "+DATA.quien+".",tags:["oncoming_automobile"],priority:4})}).catch(()=>{})}catch(x){}
+      closeSheet();toast(ST.espera?"Quedó en espera":ST.forzar?"Sobreturno cargado":"Auto ingresado");DAY=hoy;MEM[hoy]=null;try{localStorage.removeItem(cKey(hoy))}catch(x){}load()}catch(x){b.disabled=false;b.textContent=tx;er("Sin conexión. Probá de nuevo.")}}}
 
 
 /* Modificar un turno (Ángelo, 09/12/2026): patente, auto, celular, nombre, servicio y horario. Solo se mandan los datos que cambiaron. */
