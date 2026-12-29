@@ -8,33 +8,30 @@
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="La Guardería"><meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cinzel:wght@500&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="volante/cabina.webp"><link rel="preload" as="image" href="volante/volante.webp">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{background:#0a0a0a;height:100%}
-body{color:#e8e5de;font-family:Montserrat,Arial,sans-serif;font-weight:300;-webkit-font-smoothing:antialiased}
-.s{position:relative;height:100svh;min-height:560px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
-.s video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.s video.bg{display:none}
-@media (min-aspect-ratio:4/5){.s video.bg{display:block;filter:blur(28px) brightness(.75) saturate(1.2);transform:scale(1.15)}.s video#hv{object-fit:contain}}
-@media (min-width:900px) and (min-aspect-ratio:1/1){.s{flex-direction:row;justify-content:center;gap:clamp(48px,7vw,120px);padding:40px 6vw}.s video.bg{filter:blur(36px) brightness(.45) saturate(1.1)}.s video#hv{position:relative;inset:auto;width:auto;height:min(84vh,820px);aspect-ratio:9/16;object-fit:cover;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.6);border:1px solid rgba(198,163,90,.35);z-index:1;order:2;flex:none}.s:after{background:linear-gradient(90deg,rgba(10,10,10,.55) 0%,rgba(10,10,10,.2) 60%,rgba(10,10,10,.35) 100%)}.c{order:1;max-width:460px}.logo{width:300px}.slogan{font-size:28px}.go b{font-size:26px}}
-.s:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(10,10,10,.28) 0%,rgba(10,10,10,.12) 45%,rgba(10,10,10,.35) 100%),linear-gradient(180deg,rgba(10,10,10,.15) 0%,rgba(10,10,10,0) 30%,rgba(10,10,10,.05) 60%,rgba(10,10,10,.7) 100%)}
-.c{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:100%;max-width:520px;opacity:0;transform:translateY(12px);animation:in 1.2s .2s ease forwards}
-@keyframes in{to{opacity:1;transform:none}}
-.logo{width:min(62vw,280px);height:auto;filter:drop-shadow(0 6px 24px rgba(0,0,0,.6))}
-.line{width:40px;height:1px;background:#c6a35a;margin:26px auto 18px}
-.slogan{text-shadow:0 2px 12px rgba(0,0,0,.8);font-family:Cinzel,serif;font-size:clamp(18px,5.2vw,26px);letter-spacing:.08em;color:#f4f1ea}
-.loc{text-shadow:0 1px 3px rgba(0,0,0,.9),0 2px 12px rgba(0,0,0,.8);font-size:12px;font-weight:600;letter-spacing:.32em;color:#f0d79b;margin-top:12px;font-family:Cinzel,serif}
-.go{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:40px}
-.go a{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 10px;border:1px solid rgba(198,163,90,.55);border-radius:6px;color:#fff;text-decoration:none;background:rgba(10,10,10,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:background .25s,border-color .25s}
-.go a:hover{background:rgba(198,163,90,.15);border-color:#c6a35a}
-.go b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:24px;letter-spacing:.06em;text-transform:uppercase}
-.go small{font-size:11px;letter-spacing:.08em;color:#cfcac0;margin-top:4px}
-.rate{position:absolute;z-index:1;bottom:calc(22px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:10px;white-space:nowrap;font-size:12px;color:#e8e5de;text-decoration:none}
+html,body{height:100%;background:#0a0a0a;color:#e8e5de;overflow:hidden}
+body{font:400 16px/1.5 Montserrat,sans-serif;-webkit-font-smoothing:antialiased}
+#p{position:fixed;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;outline:none}
+#p.ag{cursor:grabbing}
+#p img{-webkit-user-drag:none;pointer-events:none}
+/* afuera: las dos fotos, una al lado de la otra */
+#fu{position:absolute;background:#050505}
+#cab,#vol{position:absolute;will-change:transform}
+/* carteles proyectados en el parabrisas */
+.op{position:absolute;text-align:center;color:#e8e5de;text-decoration:none;padding:8px 6px;min-width:120px;transform:translate(-50%,-50%) scale(var(--e,1));opacity:var(--v,1);text-shadow:0 2px 16px #000,0 0 3px #000;-webkit-tap-highlight-color:transparent}
+.op b{display:block;font:400 var(--t)/1.05 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.02em;color:color-mix(in srgb,#f0d79b calc(var(--g,0)*100%),#e8e5de)}
+.op small{display:block;font:600 clamp(13px,1.1vw,16px)/1.4 Montserrat,sans-serif;margin-top:2px}
+.op:focus-visible,button:focus-visible{outline:2px solid #f0d79b;outline-offset:4px;border-radius:4px}
+#ay{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;padding:5px 16px;border-radius:99px;background:rgba(10,10,10,.72);font:500 15px/1.4 Cinzel,serif;letter-spacing:.14em;color:#f0d79b;text-shadow:0 1px 8px #000;pointer-events:none;transition:opacity .4s}
+#sl{position:absolute;left:0;right:0;text-align:center;font:500 clamp(16px,1.5vw,21px)/1.3 Cinzel,serif;letter-spacing:.08em;color:#e8e5de;pointer-events:none}
+#ne{position:absolute;inset:0;background:#0a0a0a;opacity:0;pointer-events:none}
+.rate{position:absolute;z-index:1;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:10px;min-height:44px;white-space:nowrap;font-size:13px;color:#e8e5de;text-decoration:none;text-shadow:0 1px 4px #000}
 .rate .n{font-family:Anton,Impact,sans-serif;font-size:18px}
 .rate .st{position:relative;display:inline-block;letter-spacing:2px;color:#4a4a4a}
 .rate .st i{position:absolute;left:0;top:0;width:94%;overflow:hidden;white-space:nowrap;color:#FBBC04;font-style:normal}
-.snd{position:absolute;z-index:2;top:22px;right:18px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(10,10,10,.5);display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.snd svg{width:22px;height:22px;fill:#fff}.snd .w{display:none}.snd.on .w{display:block}.snd.on .x{display:none}
+@media (min-aspect-ratio:1/1){.rate{left:auto;right:24px;transform:none}}
 </style><!-- Medición (pedido de Manolo, aprobado por Julián 16/11/2026): píxel de Meta "Autohouse web - turnos" y etiqueta de Google Ads. Sin datos personales. -->
 <script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','2260860321510656');fbq('track','PageView');</script>
 <noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=2260860321510656&ev=PageView&noscript=1"></noscript>
@@ -42,29 +39,89 @@ body{color:#e8e5de;font-family:Montserrat,Arial,sans-serif;font-weight:300;-webk
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','AW-18437996295');</script>
 <script>/* Guarda los parámetros de los anuncios (utm_*, gclid, fbclid…) y los pasa a los links internos hacia /lavadero/ y /turnos/. */(function(){var K=/^(utm_[a-z]+|gclid|gbraid|wbraid|fbclid)$/i,p=new URLSearchParams(location.search),k=[];p.forEach(function(v,n){if(K.test(n))k.push([n,v])});var q='';try{if(k.length){q=new URLSearchParams(k).toString();sessionStorage.setItem('lg_q',q)}else q=sessionStorage.getItem('lg_q')||''}catch(e){}if(!q)return;function fix(){document.querySelectorAll('a[href]').forEach(function(a){var h=a.getAttribute('href');if(!/^(\/?(lavadero|turnos)\/|\/$|\.\.?\/)/.test(h)||/[?]/.test(h))return;var i=h.indexOf('#');a.setAttribute('href',(i<0?h:h.slice(0,i))+'?'+q+(i<0?'':h.slice(i)))})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix);else fix()})();</script>
 </head><body>
-<section class="s">
-<video class="bg" autoplay muted loop playsinline preload="auto" aria-hidden="true"><source src="inicio.mp4" type="video/mp4"></video>
-<video id="hv" autoplay muted loop playsinline preload="auto" poster="poster.jpg"><source src="inicio.mp4" type="video/mp4"></video>
-<div class="c">
-<img class="logo" src="logo.png" alt="La Guardería">
-<div class="line"></div>
-<p class="slogan">Tu auto, en buenas manos.</p>
-<p class="loc">MAR DEL PLATA</p>
-<nav class="go">
-<a href="agencia/" id="autos"><b>Autos</b><small>Stock y financiación</small></a>
-<a href="lavadero/"><b>Lavadero</b><small>Reservá tu turno</small></a>
-</nav>
-</div>
-<a class="rate" href="https://maps.google.com/?q=La+Guarder%C3%ADa+Auto+House+Hip%C3%B3lito+Yrigoyen+3756+Mar+del+Plata" target="_blank" rel="noopener"><span class="n">4,7</span><span class="st">★★★★★<i>★★★★★</i></span>Reseñas en Google</a>
-</section>
-<script src="vuelo/vuelo.js"></script>
-<script>/* Al tocar Autos corre el vuelo una vez por visita y sigue al stock. Sin animación si ahorra datos o pide menos movimiento. */
-(function(){var a=document.getElementById('autos'),c=navigator.connection||{},listo=false;
-if(!window.VUELO||c.saveData||/2g/.test(c.effectiveType||'')||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-function visto(v){try{if(v)sessionStorage.setItem('lg_vuelo','1');return sessionStorage.getItem('lg_vuelo')==='1'}catch(e){return false}}
-function prepara(){if(visto())return;fetch('agencia/').then(function(r){return r.ok?r.text():''}).catch(function(){return''}).then(function(h){var e=VUELO.elige(h);if(e){VUELO.prepara(e);listo=true}})}
-if(document.readyState==='complete')prepara();else addEventListener('load',prepara);
-a.addEventListener('click',function(e){if(!listo||visto()||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();visto(1);VUELO.vuela(function(){location.href=a.href.split('#')[0]+'#stock'})});
-addEventListener('pageshow',function(e){if(e.persisted)VUELO.oculta()});
-})();</script>
-</body></html>
+<h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">La Guardería Auto House, Mar del Plata</h1>
+<main id="p">
+<canvas id="fu"></canvas>
+<canvas id="cab"></canvas><img id="vol" src="volante/volante.webp" alt="">
+<a class="op" id="oA" href="agencia/#stock"><b>Autos</b><small>Stock y financiación</small></a>
+<a class="op" id="oL" href="lavadero/"><b>Lavadero</b><small>Reservá tu turno</small></a>
+<p id="sl">Tu auto, en buenas manos.</p>
+<p id="ay">‹ Girá el volante ›</p>
+<a class="rate" draggable="false" href="https://maps.google.com/?q=La+Guarder%C3%ADa+Auto+House+Hip%C3%B3lito+Yrigoyen+3756+Mar+del+Plata" target="_blank" rel="noopener"><span class="n">4,7</span><span class="st">★★★★★<i>★★★★★</i></span>Reseñas en Google</a>
+<div id="ne"></div>
+</main>
+<script>
+/* Portada con volante (29/12/2026, pedido de Julian). Izquierda = Autos, derecha = Lavadero. Imagenes en volante/.
+   El vuelo estilo GTA quedo guardado en vuelo/ sin uso; para volver a la portada anterior, revertir este cambio. */
+{
+const $=i=>document.getElementById(i),p=$('p'),fu=$('fu'),fx=fu.getContext('2d',{alpha:false}),cab=$('cab'),vol=$('vol'),A=$('oA'),L=$('oL'),ay=$('ay'),ne=$('ne');
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),st=(x,a,b)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
+const quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// interior: una sola foto; la franja central del parabrisas (B0 a B1) se estira para que entre bien en celular y en compu
+const ci=new Image,cc=cab.getContext('2d'),IW=2324,IH=1536,V0=405,B0=560,B1=800,V1=905;
+const TOPE=115,ELIGE=48; // grados
+let ang=0,meta=0,vel=0,modo='intro',t0=performance.now(),ant=t0,av=0,W,H,G={},G0;
+// foto con el borde interno desvanecido, para que un lugar pase al otro sin corte
+const im=[['salon',.36,-1],['lavadero',.33,1]].map(([n,f,q])=>{const o={f,q},i=new Image;i.onload=()=>{const c=document.createElement('canvas'),x=c.getContext('2d');c.width=i.naturalWidth;c.height=i.naturalHeight;x.drawImage(i,0,0);x.globalCompositeOperation='destination-in';const g=x.createLinearGradient(q<0?c.width:0,0,q<0?c.width*.84:c.width*.16,0);g.addColorStop(0,'#0000');g.addColorStop(1,'#000');x.fillStyle=g;x.fillRect(0,0,c.width,c.height);o.c=c};i.src='volante/'+n+'.webp';return o});
+function afuera(s,z,sube){
+ const {D,w,h,pw,ph,vis}=G0;
+ // gira hasta donde alcanza la foto: nunca se ve el borde de afuera
+ s=Math.sign(s)*Math.min(Math.abs(s),Math.max(0,1-(vis/2/z-pw/2)/(pw*.46)));G.pan=s;fx.setTransform(1,0,0,1,0,0);fx.globalAlpha=1;fx.fillStyle='#050505';fx.fillRect(0,0,w*D,h*D);
+ fx.setTransform(D*z,0,0,D*z,w/2*D,h*.5*D);
+ for(const o of im){if(!o.c)continue;const k=cl(s*o.q),j=cl(-s*o.q);fx.globalAlpha=cl(.8+k*.4-j*.5,.2,1);
+  // el foco vertical queda al medio, sin mostrar el borde de la foto
+  const y=cl(-o.f*ph+sube,h/2/z-ph,-h/2/z);fx.drawImage(o.c,(o.q-s)*pw*.46-pw/2,y,pw,ph)}
+ // el parabrisas oscurece arriba, asi se leen los carteles
+ fx.setTransform(D,0,0,D,0,0);fx.globalAlpha=1;const g=fx.createLinearGradient(0,0,0,h*.75);g.addColorStop(0,'rgba(5,5,5,.6)');g.addColorStop(1,'rgba(5,5,5,0)');fx.fillStyle=g;fx.fillRect(0,0,w,h)}
+function mide(){
+ W=innerWidth;H=innerHeight;
+ const r=st(W/H,.5,1.35),mz=(a,b)=>a+(b-a)*r,k=W*mz(1.62,1.05)/IW,wh=Math.max(H*mz(.41,.4),k*(V1-V0)-k*(B1-B0)*.75),y0=Math.min(H*mz(.13,.12),V0*k),y1=y0+wh;
+ const D=Math.min(2,devicePixelRatio||1),mg=24;cab.width=(W+2*mg)*D;cab.height=(H+2*mg)*D;Object.assign(cab.style,{left:-mg+'px',top:-mg+'px',width:W+2*mg+'px',height:H+2*mg+'px'});
+ if(ci.naturalWidth){cc.setTransform(D,0,0,D,mg*D,mg*D);cc.imageSmoothingQuality='high';const w=IW*k,x=W/2-w/2,p0=y0+(B0-V0)*k,p1=y1-(V1-B1)*k,o=1/D;
+  cc.drawImage(ci,0,0,IW,B0,x,p0-B0*k,w,B0*k);cc.drawImage(ci,0,B0,IW,B1-B0,x,p0,w,p1-p0);cc.drawImage(ci,0,B1,IW,IH-B1,x,p1,w,(IH-B1)*k);
+  const e=p1+(IH-B1)*k;if(e<H+mg){const g=cc.createLinearGradient(0,e-60,0,e);g.addColorStop(0,'#08080800');g.addColorStop(1,'#080808');cc.fillStyle=g;cc.fillRect(-mg,e-60,W+2*mg,61);cc.fillStyle='#080808';cc.fillRect(-mg,e,W+2*mg,H)}}
+ const d=Math.min(mz(.88*W,.44*W),mz(.43*H,.64*H)),vx=W/2,vy=Math.min(y1+d*mz(.52,.42),H-d*mz(.54,.36));Object.assign(vol.style,{width:d+'px',height:d+'px',left:vx-d/2+'px',top:vy-d/2+'px'});
+ const a=-30,b=y0-20,e=W+30,f=y1+20,pb0=Math.max(0,W/2-915*k),pb1=W-pb0;
+ fu.width=(e-a)*D;fu.height=(f-b)*D;Object.assign(fu.style,{left:a+'px',top:b+'px',width:e-a+'px',height:f-b+'px'});
+ const pw=Math.max((pb1-pb0)*.56,(f-b)*.77);G0={D,w:e-a,h:f-b,pw,ph:pw*4/3,vis:pb1-pb0+10};
+ const vis=pb1-pb0;G={vx,vy,d,cx:W/2,sep:Math.min(vis*.25,340),ly:y0+wh*.3};
+ for(const o of[A,L]){o.style.top=G.ly+'px';o.style.setProperty('--t',cl(vis*.085,30,64)+'px')}
+ $('sl').style.top=Math.max(14,y0-98*k*2.1-(W>H?0:14))+'px';ay.style.top=vy-d/2-44+'px';
+}
+function pinta(){
+ const s=cl(ang/90,-1.15,1.15),m=Math.abs(s),dr=Math.sin(performance.now()/900)*.12*(1-av);
+ const mz2=(a,b,t)=>a+(b-a)*t,zo=1+m*(W>H?.32:.16)+av*1.5;afuera(s,zo,dr*8);
+ vol.style.transform=`rotate(${ang}deg)`;
+ cab.style.transform=`translate(${-s*W*.006}px,${dr*2}px) rotate(${s*.5}deg)`;
+ for(const [o,q] of[[A,-1],[L,1]]){const k=cl(s*q),z=cl(-s*q);
+  o.style.left=G.cx+(k>0?mz2(q*G.sep,(q-G.pan)*G0.pw*.46*zo,k):q*G.sep*(1+z*.5))+'px';o.style.setProperty('--e',1+k*.35-z*.2);o.style.setProperty('--v',(1-z*1.1)*(1-st(av,.35,.7)));o.style.setProperty('--g',st(k,.3,.55))}
+ ne.style.opacity=st(av,.55,1);
+}
+let elegido=0,ta=0;
+function paso(n){
+ const d=Math.min(.04,(n-ant)/1000);ant=n;
+ if(modo==='intro'){const t=(n-t0)/1000;meta=quieto?0:t<1?0:-34*Math.sin((t-1)*1.35)*Math.min(1,(t-1))*(t<1+Math.PI*2/1.35?1:0);if(t>1+Math.PI*2/1.35+3.5)t0=n}
+ if(modo!=='mano'){vel+=((meta-ang)*(modo==='va'?38:60)-vel*(modo==='va'?11:12))*d;ang+=vel*d}else ang+=(meta-ang)*Math.min(1,d*22);
+ if(modo==='va'){ta+=d;av=st(ta,.45,1.9);av=av*av*.5+av*.5;if(ta>2.05)return llega()}
+ pinta();requestAnimationFrame(paso)}
+function va(q){if(modo==='va')return;if(quieto){location.href=(q<0?A:L).href;return}elegido=q;modo='va';ta=0;meta=q*TOPE*.85;ay.style.opacity=0}
+// el link se lee recien ahora: asi lleva los parametros de los anuncios (utm, gclid) que agrega el script de arriba
+function llega(){pinta();location.href=(elegido<0?A:L).href}
+function vuelve(){ang=meta=vel=av=0;id=null;modo='intro';t0=ant=performance.now();ay.style.opacity=1;requestAnimationFrame(paso)}
+addEventListener('pageshow',e=>{if(e.persisted&&modo==='va')vuelve()});
+// mano: sobre el volante cuenta el giro; en el resto, el arrastre de costado
+let id=null,ua,ux,giro,mov;
+const an=e=>Math.atan2(e.clientY-G.vy,e.clientX-G.vx)*180/Math.PI;
+p.addEventListener('pointerdown',e=>{if(modo==='va'||id!==null)return;id=e.pointerId;mov=0;giro=Math.hypot(e.clientX-G.vx,e.clientY-G.vy)<G.d*.56&&Math.hypot(e.clientX-G.vx,e.clientY-G.vy)>G.d*.12;ua=an(e);ux=e.clientX});
+addEventListener('pointermove',e=>{if(e.pointerId!==id)return;
+ let q;if(giro){q=an(e)-ua;q=(q+540)%360-180;ua=an(e)}else q=(e.clientX-ux)*Math.max(.32,150/W);ux=e.clientX;mov+=Math.abs(q);
+ if(mov>3&&modo!=='mano'){modo='mano';meta=ang;p.classList.add('ag');ay.style.opacity=0;try{p.setPointerCapture(id)}catch{}}
+ if(modo==='mano')meta=cl(meta+q,-TOPE,TOPE)});
+const suelta=e=>{if(e.pointerId!==id)return;id=null;setTimeout(()=>mov=0);p.classList.remove('ag');if(modo!=='mano')return;vel=0;if(Math.abs(meta)>=ELIGE&&e.type==='pointerup')va(Math.sign(meta));else{modo='suelto';meta=0;ay.style.opacity=1}};
+addEventListener('pointerup',suelta);addEventListener('pointercancel',suelta);
+for(const [o,q] of[[A,-1],[L,1]]){o.draggable=false;o.addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();if(mov>3&&modo==='suelto')return;va(q)});o.addEventListener('focus',()=>{if(o.matches(':focus-visible')&&modo!=='va'){modo='suelto';meta=q*36}})}
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')va(-1);if(e.key==='ArrowRight')va(1)});
+addEventListener('resize',()=>{mide();pinta()});
+ci.onload=()=>mide();ci.src='volante/cabina.webp';mide();requestAnimationFrame(paso);
+}
+</script></body></html>
