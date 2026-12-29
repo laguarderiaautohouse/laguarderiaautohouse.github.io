@@ -51,10 +51,20 @@ body{color:#e8e5de;font-family:Montserrat,Arial,sans-serif;font-weight:300;-webk
 <p class="slogan">Tu auto, en buenas manos.</p>
 <p class="loc">MAR DEL PLATA</p>
 <nav class="go">
-<a href="agencia/"><b>Autos</b><small>Stock y financiación</small></a>
+<a href="agencia/" id="autos"><b>Autos</b><small>Stock y financiación</small></a>
 <a href="lavadero/"><b>Lavadero</b><small>Reservá tu turno</small></a>
 </nav>
 </div>
 <a class="rate" href="https://maps.google.com/?q=La+Guarder%C3%ADa+Auto+House+Hip%C3%B3lito+Yrigoyen+3756+Mar+del+Plata" target="_blank" rel="noopener"><span class="n">4,7</span><span class="st">★★★★★<i>★★★★★</i></span>Reseñas en Google</a>
 </section>
+<script src="vuelo/vuelo.js"></script>
+<script>/* Al tocar Autos corre el vuelo una vez por visita y sigue al stock. Sin animación si ahorra datos o pide menos movimiento. */
+(function(){var a=document.getElementById('autos'),c=navigator.connection||{},listo=false;
+if(!window.VUELO||c.saveData||/2g/.test(c.effectiveType||'')||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+function visto(v){try{if(v)sessionStorage.setItem('lg_vuelo','1');return sessionStorage.getItem('lg_vuelo')==='1'}catch(e){return false}}
+function prepara(){if(visto())return;fetch('agencia/').then(function(r){return r.ok?r.text():''}).catch(function(){return''}).then(function(h){var e=VUELO.elige(h);if(e){VUELO.prepara(e);listo=true}})}
+if(document.readyState==='complete')prepara();else addEventListener('load',prepara);
+a.addEventListener('click',function(e){if(!listo||visto()||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();visto(1);VUELO.vuela(function(){location.href=a.href.split('#')[0]+'#stock'})});
+addEventListener('pageshow',function(e){if(e.persisted)VUELO.oculta()});
+})();</script>
 </body></html>
