@@ -26,7 +26,8 @@ body{font:400 16px/1.5 Montserrat,sans-serif;-webkit-font-smoothing:antialiased}
 .op:focus-visible,button:focus-visible{outline:2px solid #f0d79b;outline-offset:4px;border-radius:4px}
 #ay{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;padding:5px 16px;border-radius:99px;background:rgba(10,10,10,.72);font:500 15px/1.4 Cinzel,serif;letter-spacing:.14em;color:#f0d79b;text-shadow:0 1px 8px #000;pointer-events:none;transition:opacity .4s}
 #sl{position:absolute;left:0;right:0;text-align:center;font:500 clamp(16px,1.5vw,21px)/1.3 Cinzel,serif;letter-spacing:.08em;color:#e8e5de;pointer-events:none}
-#ne{position:absolute;inset:0;background:#0a0a0a;opacity:0;pointer-events:none}
+#vuelo.on{transition:opacity .4s}
+#ne{position:absolute;z-index:2;inset:0;background:#0a0a0a;opacity:0;pointer-events:none}
 .rate{position:absolute;z-index:1;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:10px;min-height:44px;white-space:nowrap;font-size:13px;color:#e8e5de;text-decoration:none;text-shadow:0 1px 4px #000}
 .rate .n{font-family:Anton,Impact,sans-serif;font-size:18px}
 .rate .st{position:relative;display:inline-block;letter-spacing:2px;color:#4a4a4a}
@@ -50,9 +51,10 @@ body{font:400 16px/1.5 Montserrat,sans-serif;-webkit-font-smoothing:antialiased}
 <a class="rate" draggable="false" href="https://maps.google.com/?q=La+Guarder%C3%ADa+Auto+House+Hip%C3%B3lito+Yrigoyen+3756+Mar+del+Plata" target="_blank" rel="noopener"><span class="n">4,7</span><span class="st">★★★★★<i>★★★★★</i></span>Reseñas en Google</a>
 <div id="ne"></div>
 </main>
+<script src="vuelo/vuelo.js"></script>
 <script>
 /* Portada con volante (29/12/2026, pedido de Julian). Izquierda = Autos, derecha = Lavadero. Imagenes en volante/.
-   El vuelo estilo GTA quedo guardado en vuelo/ sin uso; para volver a la portada anterior, revertir este cambio. */
+   Al elegir Autos sigue el vuelo estilo GTA de vuelo/ y despues el stock. Para volver a la portada anterior, revertir este cambio. */
 {
 const $=i=>document.getElementById(i),p=$('p'),fu=$('fu'),fx=fu.getContext('2d',{alpha:false}),cab=$('cab'),vol=$('vol'),A=$('oA'),L=$('oL'),ay=$('ay'),ne=$('ne');
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),st=(x,a,b)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
@@ -99,16 +101,22 @@ function pinta(){
 }
 let elegido=0,ta=0;
 function paso(n){
- const d=Math.min(.04,(n-ant)/1000);ant=n;
+ const dt=Math.min(.12,(n-ant)/1000),d=Math.min(.04,dt);ant=n;
  if(modo==='intro'){const t=(n-t0)/1000;meta=quieto?0:t<1?0:-34*Math.sin((t-1)*1.35)*Math.min(1,(t-1))*(t<1+Math.PI*2/1.35?1:0);if(t>1+Math.PI*2/1.35+3.5)t0=n}
  if(modo!=='mano'){vel+=((meta-ang)*(modo==='va'?38:60)-vel*(modo==='va'?11:12))*d;ang+=vel*d}else ang+=(meta-ang)*Math.min(1,d*22);
- if(modo==='va'){ta+=d;av=st(ta,.45,1.9);av=av*av*.5+av*.5;if(ta>2.05)return llega()}
+ if(modo==='va'){ta+=dt;av=st(ta,.45,1.9);av=av*av*.5+av*.5;if(ta>2.05)return llega()}
  pinta();requestAnimationFrame(paso)}
 function va(q){if(modo==='va')return;if(quieto){location.href=(q<0?A:L).href;return}elegido=q;modo='va';ta=0;meta=q*TOPE*.85;ay.style.opacity=0}
 // el link se lee recien ahora: asi lleva los parametros de los anuncios (utm, gclid) que agrega el script de arriba
-function llega(){pinta();location.href=(elegido<0?A:L).href}
+function llega(){pinta();const ir=()=>{location.href=(elegido<0?A:L).href};if(elegido<0&&vuelo&&!visto()){visto(1);VUELO.vuela(ir)}else ir()}
+// al elegir Autos corre el vuelo (vuelo/vuelo.js) una vez por visita y sigue al stock. No corre si ahorra datos, tiene 2G o pide menos movimiento
+let vuelo=false;
+function visto(v){try{if(v)sessionStorage.setItem('lg_vuelo2','1');return sessionStorage.getItem('lg_vuelo2')==='1'}catch{return false}}
+function prepara(){const c=navigator.connection||{};if(!window.VUELO||quieto||c.saveData||/2g/.test(c.effectiveType||'')||visto())return;
+ fetch('agencia/').then(r=>r.ok?r.text():'').catch(()=>'').then(h=>{const a=VUELO.elige(h);if(a){VUELO.prepara(a);vuelo=true}})}
+if(document.readyState==='complete')prepara();else addEventListener('load',prepara);
 function vuelve(){ang=meta=vel=av=0;id=null;modo='intro';t0=ant=performance.now();ay.style.opacity=1;requestAnimationFrame(paso)}
-addEventListener('pageshow',e=>{if(e.persisted&&modo==='va')vuelve()});
+addEventListener('pageshow',e=>{if(e.persisted&&modo==='va'){if(window.VUELO)VUELO.oculta();vuelve()}});
 // mano: sobre el volante cuenta el giro; en el resto, el arrastre de costado
 let id=null,ua,ux,giro,mov;
 const an=e=>Math.atan2(e.clientY-G.vy,e.clientX-G.vx)*180/Math.PI;
