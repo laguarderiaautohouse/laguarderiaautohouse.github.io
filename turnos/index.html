@@ -107,7 +107,8 @@ input:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--gold);o
 @keyframes near{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 @media (prefers-reduced-motion:reduce){#stage,.cheer div,.party,.party *{animation:none!important}.party::before{display:none}}
-</style>
+.en-lav,.en-lav body{background:transparent;color-scheme:dark}.en-lav .logo{display:none}.en-lav .wrap{max-width:none;padding:12px 18px 16px}.en-lav #stage{padding-top:16px}.en-lav h1{font-size:32px;margin-bottom:16px}.en-lav .slots button{min-height:58px;font-size:22px}.en-lav .party{background:#0a0a0a;justify-content:safe center;align-content:safe center;align-items:safe center;overflow:auto}@media(min-width:440px){.en-lav .party>*{flex-shrink:0}.en-lav .party .tick{width:52px;height:52px;font-size:28px}}
+</style><script>/* Turnero dentro de la animación de /lavadero/: sin logo, más compacto, y avisa cuando lo tocan para agrandar el panel */if(self!==top){document.documentElement.classList.add('en-lav');document.addEventListener('click',function(e){if(e.target.closest('#stage button'))parent.postMessage('lg-turno',location.origin)})}</script>
 
 <div class="wrap">
   <img class="logo" src="/logo.png" alt="La Guardería Auto House">
