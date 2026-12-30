@@ -6,7 +6,7 @@
   var D4 = window.D4 || {}, raiz = 'fotos4d/', M = null, S = null;
   var MQ = function (q) { return matchMedia(q).matches; };
   var quieto = MQ('(prefers-reduced-motion:reduce)');
-  var clave = function (f) { return f.replace(/^fotos\//, '').replace(/^img\/(.*)$/, '$1/00').replace(/\.jpg$/, ''); };
+  var clave = function (f) { return f.replace(/^fotos\//, '').replace(/\.jpg$/, '').replace(/^img\/(.*)$/, '$1/00'); };
   var lim = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
   function con4d(id) {
     var c = navigator.connection;
@@ -77,7 +77,7 @@
     caja.insertBefore(el, caja.querySelector('.cnt'));
     function boton(cl, txt, svg, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'f4b ' + cl; b.setAttribute('aria-label', txt); b.title = txt; b.innerHTML = svg; b.onclick = function (e) { e.stopPropagation(); fn(b); }; caja.appendChild(b); return b; }
     var PL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>', PA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>';
-    var av = document.createElement('div'); av.className = 'f4a'; av.textContent = MQ('(pointer:coarse)') ? 'Pasá el dedo y tocá los puntos' : 'Mové el mouse y tocá los puntos'; caja.appendChild(av);
+    var av = document.createElement('div'); av.className = 'f4a'; av.textContent = (MQ('(pointer:coarse)') ? 'Pasá el dedo' : 'Mové el mouse') + (fotos.some(function (f) { return f.p.length; }) ? ' y tocá los puntos' : ' y tocá para acercar'); caja.appendChild(av);
     boton('am', 'Ver en pantalla completa', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>', function () { parar(); caja.querySelector('img').click(); });
     var re = fs.length > 1 && boton('re', 'Recorrido automático', PL, function () { if (reloj) return parar(); toque(); ir(n + 1); reloj = setInterval(function () { if (!document.hidden) ir(n + 1); }, 4200); re.innerHTML = PA; re.setAttribute('aria-label', 'Parar recorrido'); });
 
