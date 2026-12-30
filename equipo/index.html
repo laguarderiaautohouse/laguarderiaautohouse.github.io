@@ -37,13 +37,13 @@ header h1 small{display:block;font:700 13px var(--f);letter-spacing:.02em;color:
 .kpi span{font-size:12px;color:var(--mut);font-weight:600}
 .msg{color:var(--mut);text-align:center;padding:26px 14px;background:var(--card);border:1px solid var(--line);border-radius:16px;font-size:16px}
 .t{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--b);border-radius:16px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
-.t.Recibido{border-left-color:var(--y)}.t.Empezado{border-left-color:var(--c)}.t.Listo,.t.Terminado{border-left-color:var(--g)}.t.Entregado{border-left-color:#9aa39d;opacity:.8}
+.t.Recibido{border-left-color:var(--y)}.t.Empezado{border-left-color:var(--c)}.t.Listo,.t.Terminado{border-left-color:var(--g)}.t.Entregado,.t.sint.Entregado{background:#e4e7e3;border:2px dashed #9aa39d!important;border-left:6px solid #5b645e!important}.t.Entregado .th .h,.t.Entregado .th .a,.t.Entregado .det,.t.Entregado .ex,.t.Entregado .prp{opacity:.5}.t.Entregado .th .a{text-decoration:line-through}
 .t.Cancelado,.t.No.vino,.t.novino{border-left-color:var(--r);opacity:.6}.t.bloq{border-left-color:#c9cfca;opacity:.7}
 .th{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}
 .th .h{font:800 26px/1 var(--d);color:var(--g2)}
 .th .a{flex:1 1 150px;min-width:0;font-weight:700;font-size:16px;overflow-wrap:anywhere}
 .pill{font:700 12px var(--f);padding:4px 10px;border-radius:99px;background:var(--bs);color:var(--b);white-space:nowrap}
-.pill.Recibido{background:var(--ys);color:var(--y)}.pill.Empezado{background:var(--cs);color:var(--c)}.pill.Listo,.pill.Terminado{background:var(--gs);color:var(--g2)}.pill.Entregado{background:#eceee9;color:#5b645e}.pill.Cancelado,.pill.novino{background:var(--rs);color:var(--r)}
+.pill.Recibido{background:var(--ys);color:var(--y)}.pill.Empezado{background:var(--cs);color:var(--c)}.pill.Listo,.pill.Terminado{background:var(--gs);color:var(--g2)}.pill.Entregado{background:#16201b;color:#fff;font-size:14px;font-weight:800;padding:6px 12px}.pill.Cancelado,.pill.novino{background:var(--rs);color:var(--r)}
 .det{margin:6px 0 0;color:var(--mut);font-size:14px}
 .det b{color:var(--fg);font-weight:600}
 .org{font-size:11px;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:1px 6px;margin-left:4px;color:var(--mut)}
@@ -218,13 +218,15 @@ function telNorm(v){let n=String(v||"").replace(/\D/g,"");if(/^54\d{10,11}$/.tes
 function telBind(id){const el=$(id);if(!el)return;const h=document.createElement("p");h.className="telh";h.hidden=true;el.after(h);el.addEventListener("input",()=>{h.hidden=true});
   el.addEventListener("change",()=>{const n=telNorm(el.value);h.hidden=!n;h.textContent=n.length<10?"Faltan números.":"Se guarda: "+n.replace(/^(\d{3})(\d{3})(\d{4})$/,"$1 $2 $3")})}
 function exHtml(t){const e=lvExtras(t.servicio,t.notas),lav=DATA&&DATA.rol==="lavador",nt=e.nota.filter(x=>!lav||!LV_PLATA.test(x));return(e.hoy.length?`<div class="ex">⚠️ <b>ADEMÁS DEL LAVADO:</b> ${e.hoy.map(esc).join(" · ")}</div>`:"")+(e.prox.length?`<div class="ex px">🔜 <b>PARA LA PRÓXIMA, ahora no:</b> ${e.prox.map(esc).join(" · ")}</div>`:"")+(nt.length?`<div class="ex nt">📝 ${nt.map(esc).join(" · ")}</div>`:"")}
+/* Entregado bien visible (Julián, 30/12/2026) */
+function pillTx(t){if(t.estado!=="Entregado")return esc(t.estado);const h=(String(t.estadoTxt||"").match(/\d\d:\d\d/)||[])[0];return"🚗 YA ENTREGADO"+(h?" "+h:"")}
 function cardLav(t,i){const e=t.estado,cls=e==="No vino"?"novino":e;
   let a="";if(e==="Agendado")a=`<button class="b p" data-e="Recibido" data-i="${i}">Recibido</button>`;
   else if(e==="Recibido")a=`<button class="b p" data-e="Empezado" data-i="${i}">Empezado</button>`;
   else if(e==="Empezado")a=`<button class="b g" data-e="Terminado" data-i="${i}">Terminado</button>`;
   else if(/Terminado|Listo/.test(e))a=avisoCris(t);
   const clk=e==="Empezado"?clkHtml(t):"";
-  return`<div class="t ${cls}${t.sobre?" sobre":""}${t.volvio?" volvio":""}${t.espera?" sint":""}"><div class="th"><span class="h">${esc(enEspera(t)?t.espera:t.hora)}</span><span class="a">${esc(t.auto||t.titulo)} ${esc(t.patente)}</span>${t.espera?'<span class="stb">SIN TURNO</span>':""}<span class="pill ${cls}">${esc(e)}</span></div>${volHtml(t)}${propHtml(t)}${exHtml(t)}
+  return`<div class="t ${cls}${t.sobre?" sobre":""}${t.volvio?" volvio":""}${t.espera?" sint":""}"><div class="th"><span class="h">${esc(enEspera(t)?t.espera:t.hora)}</span><span class="a">${esc(t.auto||t.titulo)} ${esc(t.patente)}</span>${t.espera?'<span class="stb">SIN TURNO</span>':""}<span class="pill ${cls}">${pillTx(t)}</span></div>${volHtml(t)}${propHtml(t)}${exHtml(t)}
   <p class="det">${espHtml(t)}${t.sobre?'<span class="sob" style="margin:0 6px 0 0">SOBRETURNO</span>':""}${esPropio(t)?"<b>La Guardería</b><br>":t.cliente?`<b>${esc(t.cliente)}</b><br>`:""}${esc(t.servicio)}</p>${clk}<div class="acts">${a}${!/Cancelado|No vino/.test(e)&&DAY===ymd(new Date())?`<button class="b s" data-ed="${i}" aria-label="Modificar turno">✎ Modificar</button>`:""}</div></div>`}
 function card(t,i){if(DATA&&DATA.rol==="lavador")return t.bloqueo?"":cardLav(t,i);const e=t.estado,cls=e==="No vino"?"novino":e;
   if(t.bloqueo)return`<div class="t bloq"><div class="th"><span class="h">${esc(t.hora)}</span><span class="a">Horario bloqueado</span></div></div>`;
@@ -238,7 +240,7 @@ function card(t,i){if(DATA&&DATA.rol==="lavador")return t.bloqueo?"":cardLav(t,i
   if(!pagado&&!/Cancelado|No vino/.test(e))a+=`<button class="b" data-pg="${i}">Cobrar</button>`;
   a+=`<button class="b s" data-m="${i}" aria-label="Más opciones">⋯</button>`;
   const more=`<div class="more" id="m${i}">${wa?`<a class="b wa" href="https://wa.me/${wa}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">WhatsApp del cliente</a>`:""}${e!=="Agendado"?`<button class="b" data-e="Agendado" data-i="${i}">Volver a agendado</button>`:""}${!/Cancelado/.test(e)?`<button class="b" data-ed="${i}">✎ Modificar turno</button><button class="b" data-x="${i}">Cancelar turno</button>`:""}</div>`;
-  return`<div class="t ${cls}${t.volvio?" volvio":""}${t.sobre?" sobre":""}${t.espera?" sint":""}"><div class="th"><span class="h">${esc(enEspera(t)?t.espera:t.hora)}</span><span class="a">${esc(t.auto||t.titulo)} ${esc(t.patente)}</span>${t.espera?'<span class="stb">SIN TURNO</span>':""}<span class="pill ${cls}">${esc(e)}</span></div>${volHtml(t)}${propHtml(t)}${exHtml(t)}
+  return`<div class="t ${cls}${t.volvio?" volvio":""}${t.sobre?" sobre":""}${t.espera?" sint":""}"><div class="th"><span class="h">${esc(enEspera(t)?t.espera:t.hora)}</span><span class="a">${esc(t.auto||t.titulo)} ${esc(t.patente)}</span>${t.espera?'<span class="stb">SIN TURNO</span>':""}<span class="pill ${cls}">${pillTx(t)}</span></div>${volHtml(t)}${propHtml(t)}${exHtml(t)}
   <p class="det">${espHtml(t)}${t.cliente?`<b>${esc(t.cliente)}</b>`:""}${t.telefono?" · "+esc(t.telefono):""}<br>${esc(t.servicio)}${t.total?" · <b>"+esc(t.total)+"</b>":""}<br>Pago: ${esc(String(t.pago||"A definir").split("·")[0])}${org?`<span class="org">${org}</span>`:""}${t.sobre?'<span class="sob">SOBRETURNO</span>':""}${t.estadoTxt&&e!=="Agendado"?`<br><span style="font-size:12px">${esc(t.estadoTxt)}</span>`:""}</p>
   ${e==="Empezado"?clkHtml(t):""}<div class="acts">${a}${/Terminado|Listo|Entregado/.test(e)?`<button class="b" data-mal="${i}" style="color:#c0392b;border-color:#f3c4c0">✗ Mal terminado</button>`:""}</div>${more}</div>`}
 
