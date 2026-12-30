@@ -90,6 +90,7 @@ header h1 small{display:block;font:700 13px var(--f);letter-spacing:.02em;color:
 .inst{background:var(--ys);border:1px solid #f0dfa8;color:#6b4a10;border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:14px}
 .inst b{color:#3d2a06}
 .inst button{float:right;background:none;border:0;color:var(--mut);font-size:18px;cursor:pointer}
+.ex{margin:8px 0 0;padding:9px 12px;border-radius:12px;background:#ffe2b8;border-left:6px solid #d9730d;color:#5c2c00;font-size:16px;line-height:1.35}.ex.px{background:#e3eefc;border-left-color:#1f6feb;color:#123a7a;font-size:14.5px}.ex.nt{background:#eef0ec;border-left-color:#9aa39d;color:#414b45;font-size:14px}
 </style>
 </head><body>
 <div class="w">
@@ -198,13 +199,20 @@ const PEN_MAL=50;
 function enEspera(t){return !!t.espera&&t.estado==="Recibido"}
 function espHtml(t){if(!enEspera(t))return"";const n=new Date(),m=/^(\d\d):(\d\d)/.exec(t.espera);let h="";if(m&&DAY===ymd(n)){const d=n.getHours()*60+n.getMinutes()-(+m[1]*60+ +m[2]);if(d>=0)h=" · hace "+(d<60?d+" min":Math.floor(d/60)+" h "+(d%60)+" min")}return`<span class="esp">EN ESPERA · pedido ${esc(t.espera)}${h}</span><br>`}
 function volHtml(t){if(!t.volvio)return"";const m=String(t.volvio).split(" · ");return`<span class="vol">↩ Volvió: salió mal terminado${m[3]?" · "+esc(m[3]):""} (−${PEN_MAL} pts)</span>`}
+/* Adicionales y pedidos destacados (Julián, 29/12/2026): lo que va además del lavado, separando lo de hoy de lo que el cliente dejó para la próxima. Lee el servicio y la nota libre de Cristian. */
+const LV_TRAB=/motor|encerad|\bcera\b|pulid|[oó]ptica|tapiz|asiento|chasis|detallad|secad|limpi|mancha|\bpelos?\b|\bolor|\btecho|llanta|alfombra|polariz|sellad|descontam|lluvia|agua|rayon|ray[oó]n/i,LV_PROX=/pr[oó]xim|la otra vez que venga|m[aá]s adelante|otro d[ií]a|la vez que viene/i;
+function lvExtras(sv,nt){sv=String(sv||"").trim();const P=sv.split(/\s\+\s/).map(x=>x.trim()).filter(Boolean),hoy=P.filter((x,i)=>i>0||/motor|encerad|pulid|tapiz|detallad|personalizado|presupuesto/i.test(x)).map(x=>x.replace(/_/g," ")),prox=[],nota=[];
+  String(nt||"").replace(/\b\d{1,2}[.,]\d+/g,m=>m.replace(/[.,]/g,"·")).split(/[.;]\s+|[.;]$/).map(x=>x.replace(/\+?\d[\d\s-]{7,}\d/g,"").replace(/^\s*Adicionales:\s*/i,"").trim()).filter(Boolean).forEach(x=>(LV_PROX.test(x)?prox:LV_TRAB.test(x)?hoy:nota).push(x));
+  return {hoy,prox,nota}}
+/* A quien lava se le muestran los trabajos de hoy y lo de la próxima; las notas sueltas de la oficina, solo al resto del equipo. */
+function exHtml(t){const e=lvExtras(t.servicio,t.notas),lav=DATA&&DATA.rol==="lavador";return(e.hoy.length?`<div class="ex">⚠️ <b>ADEMÁS DEL LAVADO:</b> ${e.hoy.map(esc).join(" · ")}</div>`:"")+(e.prox.length?`<div class="ex px">🔜 <b>PARA LA PRÓXIMA, ahora no:</b> ${e.prox.map(esc).join(" · ")}</div>`:"")+(!lav&&e.nota.length?`<div class="ex nt">📝 ${e.nota.map(esc).join(" · ")}</div>`:"")}
 function cardLav(t,i){const e=t.estado,cls=e==="No vino"?"novino":e;
   let a="";if(e==="Agendado")a=`<button class="b p" data-e="Recibido" data-i="${i}">Recibido</button>`;
   else if(e==="Recibido")a=`<button class="b p" data-e="Empezado" data-i="${i}">Empezado</button>`;
   else if(e==="Empezado")a=`<button class="b g" data-e="Terminado" data-i="${i}">Terminado</button>`;
   else if(/Terminado|Listo/.test(e))a=avisoCris(t);
   const clk=e==="Empezado"?clkHtml(t):"";
-  return`<div class="t ${cls}${t.sobre?" sobre":""}${t.volvio?" volvio":""}${t.espera?" sint":""}"><div class="th"><span class="h">${esc(enEspera(t)?t.espera:t.hora)}</span><span class="a">${esc(t.auto||t.titulo)} ${esc(t.patente)}</span>${t.espera?'<span class="stb">SIN TURNO</span>':""}<span class="pill ${cls}">${esc(e)}</span></div>${volHtml(t)}
+  return`<div class="t ${cls}${t.sobre?" sobre":""}${t.volvio?" volvio":""}${t.espera?" sint":""}"><div class="th"><span class="h">${esc(enEspera(t)?t.espera:t.hora)}</span><span class="a">${esc(t.auto||t.titulo)} ${esc(t.patente)}</span>${t.espera?'<span class="stb">SIN TURNO</span>':""}<span class="pill ${cls}">${esc(e)}</span></div>${volHtml(t)}${exHtml(t)}
   <p class="det">${espHtml(t)}${t.sobre?'<span class="sob" style="margin:0 6px 0 0">SOBRETURNO</span>':""}${t.cliente?`<b>${esc(t.cliente)}</b><br>`:""}${esc(t.servicio)}</p>${clk}<div class="acts">${a}${!/Cancelado|No vino/.test(e)&&DAY===ymd(new Date())?`<button class="b s" data-ed="${i}" aria-label="Modificar turno">✎ Modificar</button>`:""}</div></div>`}
 function card(t,i){if(DATA&&DATA.rol==="lavador")return t.bloqueo?"":cardLav(t,i);const e=t.estado,cls=e==="No vino"?"novino":e;
   if(t.bloqueo)return`<div class="t bloq"><div class="th"><span class="h">${esc(t.hora)}</span><span class="a">Horario bloqueado</span></div></div>`;
@@ -218,7 +226,7 @@ function card(t,i){if(DATA&&DATA.rol==="lavador")return t.bloqueo?"":cardLav(t,i
   if(!pagado&&!/Cancelado|No vino/.test(e))a+=`<button class="b" data-pg="${i}">Cobrar</button>`;
   a+=`<button class="b s" data-m="${i}" aria-label="Más opciones">⋯</button>`;
   const more=`<div class="more" id="m${i}">${wa?`<a class="b wa" href="https://wa.me/${wa}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">WhatsApp del cliente</a>`:""}${e!=="Agendado"?`<button class="b" data-e="Agendado" data-i="${i}">Volver a agendado</button>`:""}${!/Cancelado/.test(e)?`<button class="b" data-ed="${i}">✎ Modificar turno</button><button class="b" data-x="${i}">Cancelar turno</button>`:""}</div>`;
-  return`<div class="t ${cls}${t.volvio?" volvio":""}${t.sobre?" sobre":""}${t.espera?" sint":""}"><div class="th"><span class="h">${esc(enEspera(t)?t.espera:t.hora)}</span><span class="a">${esc(t.auto||t.titulo)} ${esc(t.patente)}</span>${t.espera?'<span class="stb">SIN TURNO</span>':""}<span class="pill ${cls}">${esc(e)}</span></div>${volHtml(t)}
+  return`<div class="t ${cls}${t.volvio?" volvio":""}${t.sobre?" sobre":""}${t.espera?" sint":""}"><div class="th"><span class="h">${esc(enEspera(t)?t.espera:t.hora)}</span><span class="a">${esc(t.auto||t.titulo)} ${esc(t.patente)}</span>${t.espera?'<span class="stb">SIN TURNO</span>':""}<span class="pill ${cls}">${esc(e)}</span></div>${volHtml(t)}${exHtml(t)}
   <p class="det">${espHtml(t)}${t.cliente?`<b>${esc(t.cliente)}</b>`:""}${t.telefono?" · "+esc(t.telefono):""}<br>${esc(t.servicio)}${t.total?" · <b>"+esc(t.total)+"</b>":""}<br>Pago: ${esc(String(t.pago||"A definir").split("·")[0])}${org?`<span class="org">${org}</span>`:""}${t.sobre?'<span class="sob">SOBRETURNO</span>':""}${t.estadoTxt&&e!=="Agendado"?`<br><span style="font-size:12px">${esc(t.estadoTxt)}</span>`:""}</p>
   ${e==="Empezado"?clkHtml(t):""}<div class="acts">${a}${/Terminado|Listo|Entregado/.test(e)?`<button class="b" data-mal="${i}" style="color:#c0392b;border-color:#f3c4c0">✗ Mal terminado</button>`:""}</div>${more}</div>`}
 
